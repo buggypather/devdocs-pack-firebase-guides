@@ -112,6 +112,63 @@ func requireAppCheck(handler func(http.ResponseWriter, *http.Request)) func(http
 func yourApiEndpointHandler(w http.ResponseWriter, r *http.Request) {
     // Handle request.
 }
+</pre></section> <section><p class="_code-tab"><strong>Java</strong></p>
+<p>If you haven't already installed the <a href="../admin/setup">Admin SDK for Java</a> (version 9.12.0 or later), do so.</p> <p>Then, in your API endpoint handlers or request filters, call <code translate="no" dir="ltr">FirebaseAppCheck.getInstance().verifyToken()</code> (or <code translate="no" dir="ltr">verifyTokenAsync()</code>) and reject the request if it fails. The following example uses a Spring Boot filter to verify the token for incoming requests:</p> 
+<pre data-language="java">import com.google.firebase.FirebaseApp;
+import com.google.firebase.appcheck.FirebaseAppCheck;
+import com.google.firebase.appcheck.FirebaseAppCheckException;
+import com.google.firebase.appcheck.VerifyAppCheckTokenResponse;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import org.springframework.boot.SpringApplication;
+import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.stereotype.Component;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.filter.OncePerRequestFilter;
+
+@SpringBootApplication
+@RestController
+public class Application {
+
+    public static void main(String[] args) {
+        FirebaseApp.initializeApp();
+        SpringApplication.run(Application.class, args);
+    }
+
+    @GetMapping("/yourApiEndpoint")
+    public String yourApiEndpoint() {
+        // Handle request.
+        return "Success";
+    }
+
+    @Component
+    public static class AppCheckFilter extends OncePerRequestFilter {
+        @Override
+        protected void doFilterInternal(
+                HttpServletRequest request,
+                HttpServletResponse response,
+                FilterChain filterChain) throws ServletException, IOException {
+            String appCheckToken = request.getHeader("X-Firebase-AppCheck");
+            if (appCheckToken == null || appCheckToken.isEmpty()) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+                return;
+            }
+
+            try {
+                VerifyAppCheckTokenResponse appCheckResponse =
+                    FirebaseAppCheck.getInstance().verifyToken(appCheckToken);
+                // If verifyToken() succeeds, continue with the filter chain.
+                filterChain.doFilter(request, response);
+            } catch (FirebaseAppCheckException e) {
+                response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+            }
+        }
+    }
+}
 </pre></section> <section><p class="_code-tab"><strong>Other</strong></p>
 <p>If your backend is written in another language, you can use a general-purpose JWT library, such as one found at <a href="https://jwt.io/libraries" class="external">jwt.io</a>, to verify App Check tokens.</p> <p>Your token verification logic must complete the following steps:</p> <ol> <li>Obtain the Firebase App Check public JSON Web Key (JWK) Set from the App Check JWKS endpoint: <code translate="no" dir="ltr">https://firebaseappcheck.googleapis.com/v1/jwks</code>
 </li> <li>Verify the App Check token’s signature to ensure it is legitimate.</li> <li>Ensure that the token’s header uses the algorithm RS256.</li> <li>Ensure that the token’s header has type JWT.</li> <li>Ensure that the token is issued by Firebase App Check under your project.</li> <li>Ensure that the token has not expired.</li> <li>Ensure that the token’s audience matches your project.</li> <li>
@@ -176,10 +233,10 @@ end
 
 use AppCheckVerification, project_number: 1234567890
 run Application.new
-</pre></section> </div> <h2 id="replay-protection">Replay protection (beta)</h2> <p>To protect an endpoint from replay attacks, you can consume the App Check token after verifying it so that it can be used only once.</p> <aside class="note"><strong>Note:</strong><span> The replay protection beta supports only the Node.js and Python SDKs.</span></aside> <p>Using replay protection adds a network round trip to the token verification call, and therefore adds latency to any endpoint that uses it. For this reason, we recommend that you enable replay protection only on particularly sensitive endpoints.</p> <p>To use replay protection, do the following:</p> <ol> <li>
+</pre></section> </div> <h2 id="replay-protection">Replay protection (beta)</h2> <p>To protect an endpoint from replay attacks, you can consume the App Check token after verifying it so that it can be used only once.</p> <aside class="note"><strong>Note:</strong><span> The replay protection beta supports only the Node.js, Python, Go, and Java SDKs.</span></aside> <p>Using replay protection adds a network round trip to the token verification call, and therefore adds latency to any endpoint that uses it. For this reason, we recommend that you enable replay protection only on particularly sensitive endpoints.</p> <p>To use replay protection, do the following:</p> <ol> <li>
 <p>In the <a href="https://console.cloud.google.com/iam-admin/iam">Cloud console</a>, grant the "Firebase App Check Token Verifier" role to the service account used to verify tokens.</p> <ul> <li>If you initialized the Admin SDK with the Admin SDK service account credentials you downloaded from the Firebase console, the required role is already granted.</li> <li>If you're using 1st generation Cloud Functions with the default Admin SDK configuration, grant the role to the <strong>App Engine default service account</strong>. See <a href="https://cloud.google.com/appengine/docs/legacy/standard/python/service-account#modifying_the_default_service_account">Changing service account permissions</a>.</li> <li>If you're using 2nd generation Cloud Functions with the default Admin SDK configuration, grant the role to the <strong>Default compute service account</strong>.</li> </ul>
 </li> <li>
-<p>To consume a token, pass <code translate="no" dir="ltr">{ consume: true }</code> (Node.js) or <code translate="no" dir="ltr">consume=True</code> (Python) to the token verification call, and then examine the result object. If the token was already consumed, reject the request or take corrective action, such as requiring the caller to pass other checks:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+<p>To consume a token, pass <code translate="no" dir="ltr">{ consume: true }</code> (Node.js), <code translate="no" dir="ltr">consume=True</code> (Python), or <code translate="no" dir="ltr">VerifyAppCheckTokenOptions</code> with <code translate="no" dir="ltr">setConsume(true)</code> (Java) to the token verification call, or call <code translate="no" dir="ltr">VerifyOneTimeToken()</code> (Go), and then examine the result object. If the token was already consumed, reject the request or take corrective action, such as requiring the caller to pass other checks:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">const appCheckClaims = await getAppCheck().verifyToken(appCheckToken, { consume: true });
 
@@ -197,7 +254,33 @@ if app_check_claims.get("already_consumed"):
     return "App Check token already consumed", 401
 
 # If verify_token() succeeds and already_consumed is not set, okay to continue.
-</pre> <p>This verifies the token and then flags it as consumed. Future invocations of <code translate="no" dir="ltr">app_check.verify_token(app_check_token, consume=True)</code> on the same token set <code translate="no" dir="ltr">already_consumed</code> to <code translate="no" dir="ltr">True</code>. (Note that <code translate="no" dir="ltr">app_check.verify_token()</code> doesn't reject a consumed token or even check whether it's consumed if <code translate="no" dir="ltr">consume</code> isn't set.)</p></section> </div>
+</pre> <p>This verifies the token and then flags it as consumed. Future invocations of <code translate="no" dir="ltr">app_check.verify_token(app_check_token, consume=True)</code> on the same token set <code translate="no" dir="ltr">already_consumed</code> to <code translate="no" dir="ltr">True</code>. (Note that <code translate="no" dir="ltr">app_check.verify_token()</code> doesn't reject a consumed token or even check whether it's consumed if <code translate="no" dir="ltr">consume</code> isn't set.)</p></section> <section><p class="_code-tab"><strong>Go</strong></p>
+
+<pre data-language="go">decodedToken, err := appCheck.VerifyOneTimeToken(r.Context(), appCheckToken[0])
+if err != nil || (decodedToken.AlreadyConsumed != nil &amp;&amp; *decodedToken.AlreadyConsumed) {
+    w.WriteHeader(http.StatusUnauthorized)
+    w.Write([]byte("Unauthorized."))
+    return
+}
+
+// If VerifyOneTimeToken() succeeds and AlreadyConsumed is not true, okay to
+// continue with the provided handler.
+</pre> <p>This verifies the token and then flags it as consumed. Future invocations of <code translate="no" dir="ltr">appCheck.VerifyOneTimeToken()</code> on the same token set <code translate="no" dir="ltr">AlreadyConsumed</code> to <code translate="no" dir="ltr">true</code>. (Note that <code translate="no" dir="ltr">appCheck.VerifyToken()</code> doesn't reject a consumed token or even check whether it's consumed.)</p></section> <section><p class="_code-tab"><strong>Java</strong></p>
+
+<pre data-language="java">VerifyAppCheckTokenOptions options = VerifyAppCheckTokenOptions.builder()
+    .setConsume(true)
+    .build();
+VerifyAppCheckTokenResponse appCheckResponse =
+    FirebaseAppCheck.getInstance().verifyToken(appCheckToken, options);
+
+if (appCheckResponse.isAlreadyConsumed().orElse(false)) {
+    response.sendError(HttpServletResponse.SC_UNAUTHORIZED, "Unauthorized");
+    return;
+}
+
+// If verifyToken() succeeds and isAlreadyConsumed() is not true, continue
+// with the filter chain.
+</pre> <p>This verifies the token and then flags it as consumed. Future invocations of <code translate="no" dir="ltr">verifyToken(appCheckToken, options)</code> with <code translate="no" dir="ltr">setConsume(true)</code> on the same token return <code translate="no" dir="ltr">Optional.of(true)</code> from <code translate="no" dir="ltr">isAlreadyConsumed()</code>. (Note that <code translate="no" dir="ltr">verifyToken()</code> doesn't reject a consumed token or even check whether it's consumed if <code translate="no" dir="ltr">setConsume(true)</code> isn't set.)</p></section> </div>
 </li> </ol> <p>When you enable this feature for a particular endpoint, you must also update your app client code to acquire consumable limited-use tokens for use with the endpoint. See the client-side docs for <a href="ios/custom-resource#replay-protection">Apple platforms</a>, <a href="android/custom-resource#replay-protection">Android</a>, and <a href="web/custom-resource#replay-protection">web</a>.</p><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>

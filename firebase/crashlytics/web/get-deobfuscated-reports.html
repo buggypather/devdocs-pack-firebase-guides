@@ -1,0 +1,79 @@
+<h1>Get readable crash reports in the Crashlytics dashboard (Web)</h1>   <table> <tr class="alt"> <td width="15%" style="vertical-align: middle;"><strong>Select platform:</strong></td> <td style="vertical-align: middle;"> <a class="button" href="../ios/get-deobfuscated-reports">iOS+</a> <a class="button" href="../android/get-deobfuscated-reports">Android</a> <a class="button button-primary" href="get-deobfuscated-reports">Web</a> <a class="button" href="../flutter/get-deobfuscated-reports">Flutter</a> <a class="button" href="../unity/get-deobfuscated-reports">Unity</a> </td> </tr> </table> <p><br></p> <aside class="preview"><strong>Preview:</strong><span> Crashlytics for web apps is a <strong>preview</strong> release. A preview release is not subject to any SLA or deprecation policy and could change in backwards-incompatible ways.</span></aside> <p>Web apps compile, minify, and scramble code names in production to optimize network bundling. Without source maps, crash reports in the Crashlytics dashboard show minified and obfuscated stack traces.</p> <p>To de-obfuscate your stack traces and display original file names and line numbers in your error reports, use the Firebase CLI command to upload your source maps (<code translate="no" dir="ltr">.js.map</code> files) to Firebase.</p> <aside class="special"><strong>Important:</strong><span> Crashlytics support for web apps is rolling out over the next few days. If you don't yet see the experience in the Firebase console, check back soon!</span></aside> <h2 id="prerequisites">Prerequisites</h2> <p>Before uploading source maps, ensure that you have <strong>Firebase CLI v15.35.0 or later</strong> installed. Learn how to <a href="../../cli">install or update the Firebase CLI</a>.</p> <h2 id="enable-sourcemaps">
+<strong>Step 1</strong>: Enable source map generation in your framework build</h2> <p>Configure your frontend framework or bundler to generate production source (<code translate="no" dir="ltr">.js.map</code>) files during your app build process:</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
+<p>In Angular, you must configure the <code translate="no" dir="ltr">sourceMap</code> option inside your <code translate="no" dir="ltr">angular.json</code> workspace file or pass the <code translate="no" dir="ltr">--source-map</code> CLI override flag:</p> <p><strong>Option 1 <em>(recommended)</em>: Modify <code translate="no" dir="ltr">angular.json</code></strong></p> <p>Open your <code translate="no" dir="ltr">angular.json</code> file and locate the specific build configuration you want to target (such as <code translate="no" dir="ltr">development</code> or <code translate="no" dir="ltr">production</code>). Set the <code translate="no" dir="ltr">sourceMap</code> parameter under the exact <code translate="no" dir="ltr">options</code> or <code translate="no" dir="ltr">configurations</code> block:</p> 
+<pre data-language="">"projects": {
+  "APP_NAME": {
+    "architect": {
+      "build": {
+        "options": {
+          "sourceMap": true
+        },
+        "configurations": {
+          "production": {
+            "sourceMap": {
+              "scripts": true,
+              "vendor": false
+            }
+          }
+        }
+      }
+    }
+  }
+}
+</pre> <p><strong>Option 2: Command-line override</strong></p> <p>If you only need source maps for a one-off verification build or debugging session, append the <code translate="no" dir="ltr">--source-map</code> flag directly to your Angular CLI build command:</p> 
+<pre data-language="">ng build --configuration production --source-map
+</pre>
+<aside class="note"><strong>Note:</strong><span> Angular stores generated output bundles and source map <code translate="no" dir="ltr">.js.map</code> files inside the <code translate="no" dir="ltr">dist</code> folder in your project root directory.</span></aside></section> <section><p class="_code-tab"><strong>Next.js</strong></p>
+<p>Update your <code translate="no" dir="ltr">next.config.ts</code> (or <code translate="no" dir="ltr">next.config.js</code>) file to enable browser source map generation during production builds by setting <code translate="no" dir="ltr">productionBrowserSourceMaps</code> to <code translate="no" dir="ltr">true</code>:</p> 
+<pre data-language="">// next.config.ts
+import type { NextConfig } from "next";
+
+const nextConfig: NextConfig = {
+  // Enable browser source map emission for Crashlytics stack trace de-obfuscation
+  productionBrowserSourceMaps: true,
+  // ... rest of your Next.js configuration
+};
+
+export default nextConfig;
+</pre> <p>Next.js stores generated client bundles and source map <code translate="no" dir="ltr">.js.map</code> files inside the <code translate="no" dir="ltr">.next</code> directory in your project root.</p></section> <section><p class="_code-tab"><strong>React / Vite</strong></p>
+<p>If your React app uses Vite as its build bundler, update your <code translate="no" dir="ltr">vite.config.ts</code> file to emit source maps inside its build options:</p> 
+<pre data-language="">// vite.config.ts
+import { defineConfig } from 'vite';
+import react from '@vitejs/plugin-react';
+
+export default defineConfig({
+  plugins: [react()],
+  build: {
+    // Emit sourcemap files for Crashlytics upload
+    sourcemap: true,
+  },
+});
+</pre> <p>Vite stores generated output bundles and <code translate="no" dir="ltr">.js.map</code> files inside the <code translate="no" dir="ltr">dist</code> directory by default.</p></section> </div> <h2 id="upload-sourcemaps">
+<strong>Step 2</strong>: Upload source maps using the Firebase CLI</h2> <p>After your framework has built your production bundles and generated <code translate="no" dir="ltr">.js.map</code> files, upload the source maps using the <code translate="no" dir="ltr">firebase crashlytics:sourcemap:upload</code> command:</p> 
+<pre>firebase crashlytics:sourcemap:upload \
+  --project PROJECT_ID \
+  --app FIREBASE_APP_ID \
+  --debug DIRECTORY
+</pre> <p>This command recursively searches for all <code translate="no" dir="ltr">.js.map</code> files within the supplied <code translate="no" dir="ltr"><var translate="no">DIRECTORY</var></code> path (<code translate="no" dir="ltr">dist</code> or <code translate="no" dir="ltr">.next</code>) and uploads them to Cloud Storage for symbol mapping.</p> <h2 id="secure-sourcemaps">
+<strong>Step 3</strong>: Handle source maps</h2> <p>Generating source maps alongside your web app assets can expose them to public browser requests, potentially causing your original source code to be leaked. You can prevent this without losing de-obfuscated stack traces by either configuring your web server to deny public access to <code translate="no" dir="ltr">.js.map</code> files, or by passing the <code translate="no" dir="ltr">--clean</code> flag to <code translate="no" dir="ltr">firebase crashlytics:sourcemap:upload</code> to automatically delete <code translate="no" dir="ltr">.js.map</code> files from your local build directory after uploading them to Firebase.</p> <h3 id="automate-build-pipeline">Automate in your build pipeline</h3> <p>To automatically upload source maps to Crashlytics and delete the local <code translate="no" dir="ltr">.js.map</code> files before deployment, update your <code translate="no" dir="ltr">build</code> script in your <code translate="no" dir="ltr">package.json</code> file to pass the <code translate="no" dir="ltr">--clean</code> flag to <code translate="no" dir="ltr">firebase crashlytics:sourcemap:upload</code>:</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
+
+<pre data-language="">"scripts": {
+  "build": "ng build &amp;&amp; firebase crashlytics:sourcemap:upload --project PROJECT_ID --app FIREBASE_APP_ID --clean --debug dist"
+}
+</pre></section> <section><p class="_code-tab"><strong>Next.js</strong></p>
+
+<pre data-language="">"scripts": {
+  "build": "next build &amp;&amp; firebase crashlytics:sourcemap:upload --project PROJECT_ID --app FIREBASE_APP_ID --clean --debug .next"
+}
+</pre></section> <section><p class="_code-tab"><strong>React / Vite</strong></p>
+
+<pre data-language="">"scripts": {
+  "build": "vite build &amp;&amp; firebase crashlytics:sourcemap:upload --project PROJECT_ID --app FIREBASE_APP_ID --clean --debug dist"
+}
+</pre></section> </div> <h2 id="next-steps">Next steps</h2> <ul> <li>
+<strong><a href="customize-crash-reports">Customize crash reports</a></strong> — Learn how to report handled exceptions, add custom keys to accompany your de-obfuscated stack traces, and configure sampling.</li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/crashlytics/web/get-deobfuscated-reports" class="_attribution-link">https://firebase.google.com/docs/crashlytics/web/get-deobfuscated-reports</a>
+  </p>
+</div>

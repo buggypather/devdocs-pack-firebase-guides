@@ -6,7 +6,7 @@
 <p>Access the template from your app's code using <code translate="no" dir="ltr">templateGenerativeModel</code>.</p> <p>For multi-turn interactions, you must use <code translate="no" dir="ltr">startChat</code> and <code translate="no" dir="ltr">sendMessage</code> (just like you do for multi-turn interactions when <em>not</em> using server prompt templates).</p>
 </li> </ol> <p>Note that for <a href="#function-calling">function calling</a>, there are a few more differences, which are described in that section later on this page.</p> <p><br></p> <hr> <h2 id="chat">Multi-turn conversation (chat)</h2> <p>If you haven't already, review the <a href="../chat">general guide for building multi-turn conversations (chat)</a> when <em>not</em> using server prompt templates.</p> <aside class="note"><strong>Note:</strong><span> The instructions in this section can be used with any <span class='\"notranslate\"'>Gemini</span> model that supports chat, including the Gemini Nano Banana models for iterative image editing.</span></aside> <h3 id="chat-basic-format">Basic format of a server prompt template</h3> <p>For <span class='\"notranslate\"'>Firebase AI Logic</span>, the <a href="https://console.firebase.google.com/project/_/ailogic/templates" class="external">Firebase console</a> provides a guided UI for you to specify the template's frontmatter and contents.</p> <p>Server prompt templates use a Dotprompt-based syntax and format. For more details, see <a href="syntax-and-examples">Template format, syntax, and examples</a>.</p> <p>The example template below shows the most important components for a template when building a multi-turn conversation (chat). Note the addition of the <code translate="no" dir="ltr">{{history}}</code> tag in the template's content, which tells the template where to inject the conversation turns managed by the client SDK.</p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 
 {{role "system"}}
@@ -169,7 +169,7 @@ catch (Exception e) {
 </li> </ul>
 </li> <li><p>In the template's content, add the <code translate="no" dir="ltr">{{history}}</code> tag, which tells the template where to inject the conversation turns managed by the client SDK.</p></li> </ul> <p><strong>Example template with function schema defined in template</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 tools:
   - name: fetchWeather
     description: Get the weather conditions for a specific city on a specific date.
@@ -409,7 +409,7 @@ catch (Exception e) {
 </pre></section> </div>
 <aside class="special"><strong>Important:</strong><span> We strongly recommend <a href="versioning-with-remote-config">using Firebase Remote Config with server prompt templates</a> so that you can more easily change the template ID and other values in your request.</span></aside> <p><br></p> <h3 id="function-calling-schema-defined-in-code">Function calling - define schema in client code</h3> <p>Make sure to review the sections above about how function calling works with server prompt templates (in particular, the use of the <code translate="no" dir="ltr">{{history}}</code> tag in the content of the template). This section here provides an example template and client code if you want to define your function schema in client code (instead of in the template).</p> <p>Note the following about defining function schema in client code:</p> <ul> <li><p>If you define a function's schema in your client code (as shown in the example below), the client-side schema <em><strong>will override</strong></em> any template-defined schema for that function.</p></li> <li><p>To define the function schema in client code, write the function declaration and then <strong>provide the declaration in <code translate="no" dir="ltr">startChat</code></strong>, <em>not during model initialization</em> (which is what you do when <em>not</em> using server prompt templates).</p></li> <li><p>Even though the function declaration specifies a <code translate="no" dir="ltr">name</code>, the template must still list the functions that you want the model to have access to. The <code translate="no" dir="ltr">name</code> in the template must match the <code translate="no" dir="ltr">name</code> in the client code.</p></li> </ul> <p><strong>Example template with function schema defined in client code</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 tools:
   - name: fetchWeather
     description: Get the weather conditions for a specific city on a specific date.

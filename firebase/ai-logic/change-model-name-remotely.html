@@ -1,6 +1,6 @@
 <h1>Remotely change the model name in your app</h1>  <p>The availability of generative AI models frequently changes — new, better models are released and older, less capable models are shut down.</p> <p>When you access generative AI models directly from a mobile or web app using <span class='\"notranslate\"'>Firebase AI Logic</span>, it's critical that you configure your app to accommodate these frequent model changes. Not all of your users will update to the latest version of your app to start using the model you need them to use.</p> <p><a href="../remote-config">Firebase Remote Config</a> lets you update parameter values in your app (like a model name) dynamically and remotely from the Firebase console, without the need to release a new version of your app.</p> <aside class="caution">We <strong>strongly recommend implementing Firebase Remote Config into your app as early as possible</strong>, even during development, so that you can update the model name remotely in every version of your app. </aside> <p>Note that changing a model name is a <em>critical</em> use case for using Remote Config with <span class='\"notranslate\"'>Firebase AI Logic</span>, but you can also <a href="solutions/remote-config">use Remote Config to dynamically and even conditionally control parameters in your app</a>, like model generation configuration (like max output tokens), safety settings, system instructions, and prompt data.</p> <p>This guide describes how to implement Remote Config in your app, specifically to control the model name used in your app.</p> <h3 id="set-parameter-values-in-the-firebase-console">
 <strong>Step 1</strong>: Set the parameter value in the Firebase console</h3> <p>Create a Remote Config client template and configure a <code translate="no" dir="ltr">model_name</code> parameter and its value to fetch and use in the app.</p> <ol> <li><p>In the Firebase console, go to <strong>DevOps &amp; Engagement</strong> &gt; <a href="https://console.firebase.google.com/project/_/config" class="external"><strong>Remote Config</strong></a>.</p></li> <li><p>From the <strong>Client/Server</strong> selector at the top of the page, select <strong>Client</strong>.</p></li> <li><p>Start a client template by clicking <strong>Create Configuration</strong> (or <strong>Add parameter</strong> if you've previously used client templates).</p></li> <li>
-<p>Define the <code translate="no" dir="ltr">model_name</code> parameter:</p> <table> <thead> <tr> <th>Parameter name</th> <th>Description</th> <th>Type</th> <th>Default value</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">model_name</code></td> <td>Model name. See <a href="models#available-model-names">available model names</a>.</td> <td>String</td> <td><code translate="no" dir="ltr">gemini-3.8-flash</code></td> </tr> </tbody> </table>
+<p>Define the <code translate="no" dir="ltr">model_name</code> parameter:</p> <table> <thead> <tr> <th>Parameter name</th> <th>Description</th> <th>Type</th> <th>Default value</th> </tr> </thead> <tbody> <tr> <td><code translate="no" dir="ltr">model_name</code></td> <td>Model name. See <a href="models#available-model-names">available model names</a>.</td> <td>String</td> <td><code translate="no" dir="ltr">gemini-4-hydrogen</code></td> </tr> </tbody> </table>
 </li> <li><p>After adding this parameter, click <strong>Publish changes</strong>. If this is not a new Remote Config template, review the changes and click <strong>Publish changes</strong> again.</p></li> </ol> <h3 id="add-and-initialize-remote-config-in-your-app">
 <strong>Step 2</strong>: Add and initialize Remote Config in your app</h3> <p>Add the Remote Config library and set up Remote Config within your app.</p> <div> <section><p class="_code-tab"><strong>Swift</strong></p>
 <p>As part of <a href="get-started#add-sdk"><span class='\"notranslate\"'>Firebase AI Logic</span> setup</a>, you've already added the Firebase SDK to your app, but will also need to add Remote Config.</p> <ol> <li><p>In Xcode, with the project open, navigate to <strong>File &gt; Add Package Dependencies</strong>.</p></li> <li><p>Select <strong>firebase-ios-sdk</strong> and then click <strong>Add package</strong>.</p></li> <li><p>From the Project navigator, select your app &gt; <strong>Targets</strong> &gt; your app.</p></li> <li><p>From the <strong>General</strong> tab, scroll to <strong>Frameworks, Libraries, and Embedded Content</strong>.</p></li> <li><p>Click <strong>+</strong> and choose <strong>FirebaseRemoteConfig</strong>, then click <strong>Add</strong>.</p></li> <li>
@@ -19,7 +19,7 @@ remoteConfig.configSettings = settings
 <ol> <li>
 <p>Add the Remote Config dependency to your module (app-level) Gradle file (usually <code translate="no" dir="ltr">app/build.gradle.kts</code> or <code translate="no" dir="ltr">app/build.gradle</code>):</p> 
 <pre data-language="kotlin">dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-config")
     // ... other dependencies
@@ -38,7 +38,7 @@ remoteConfig.setConfigSettingsAsync(configSettings)
 <ol> <li>
 <p>Add the Remote Config dependency to your module (app-level) Gradle file (usually <code translate="no" dir="ltr">app/build.gradle.kts</code> or <code translate="no" dir="ltr">app/build.gradle</code>):</p> 
 <pre data-language="java">dependencies {
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
     implementation("com.google.firebase:firebase-ai")
     implementation("com.google.firebase:firebase-config")
     // ... other dependencies
@@ -128,20 +128,20 @@ mFirebaseRemoteConfig.setDefaultsAsync(R.xml.remote_config_defaults);
 <p>You can set the default value for the model name directly in your code:</p> 
 <pre data-language="javascript">// Set default values for Remote Config parameters.
 remoteConfig.defaultConfig = {
-  model_name: 'gemini-3.8-flash',
+  model_name: 'gemini-4-hydrogen',
 };
 </pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
 <p>You can set the default value for the model name directly in your code:</p> 
 <pre data-language="dart">// Set default values for Remote Config parameters.
 remoteConfig.setDefaults(const {
-  "model_name": "gemini-3.8-flash"
+  "model_name": "gemini-4-hydrogen"
 });
 </pre></section> <section><p class="_code-tab"><strong>Unity</strong></p>
 <p>You can set the default value for the model name directly in your code:</p> 
 <pre data-language="csharp">// Set default values for Remote Config parameters.
 await remoteConfig.SetDefaultsAsync(
   new System.Collections.Generic.Dictionary&lt;string, object&gt;() {
-    { "model_name", "gemini-3.8-flash" }
+    { "model_name", "gemini-4-hydrogen" }
   }
 );
 </pre></section> </div> <h3 id="fetch-and-activate-values">
@@ -370,7 +370,7 @@ var model = ai.GetGenerativeModel(
 // ...
 </pre> </section> </div> <h3 id="run-the-app">
 <strong>Step 7</strong>: Run the app</h3> <p>Build and run the app and verify that it works. Make changes to your configuration from the Remote Config page in the Firebase console, publish the changes, and verify the result.</p> <h3 id="next-steps">Next steps</h3> <ul> <li><p>Learn more about implementing other <a href="solutions/remote-config">use cases for Remote Config and <span class='\"notranslate\"'>Firebase AI Logic</span></a>.</p></li> <li>
-<p>For mobile apps and games:</p> <ul> <li><p>Test different model settings with <a href="../ab-testing/abtest-config">Remote Config and A/B Testing</a>.</p></li> <li><p>Gradually release model parameter changes using <a href="../remote-config/rollouts">Remote Config rollouts</a> (iOS+ and Android only).</p></li> <li><p>Use <a href="../remote-config/personalization">Remote Config personalization</a> to use machine learning to determine the best settings for individual users (iOS+, Android, and Unity only).</p></li> </ul>
+<p>For mobile apps and games:</p> <ul> <li><p>Test different model settings with <a href="../ab-testing/abtest-config">Remote Config and <nobr>A/B Testing</nobr></a>.</p></li> <li><p>Gradually release model parameter changes using <a href="../remote-config/rollouts">Remote Config rollouts</a> (iOS+ and Android only).</p></li> <li><p>Use <a href="../remote-config/personalization">Remote Config personalization</a> to use machine learning to determine the best settings for individual users (iOS+, Android, and Unity only).</p></li> </ul>
 </li> </ul><div class="_attribution">
   <p class="_attribution-p">
     &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>

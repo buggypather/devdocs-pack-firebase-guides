@@ -3,7 +3,7 @@
 </li> </ul> <h2 id="install-sdk">1. Add the Firebase PNV library to your app</h2> In your <b>module (app-level) Gradle file</b> (usually <code translate="no" dir="ltr">&lt;project&gt;/&lt;app-module&gt;/build.gradle.kts</code> or <code translate="no" dir="ltr">&lt;project&gt;/&lt;app-module&gt;/build.gradle</code>), add the dependency for the Firebase Phone Number Verification library for Android. We recommend using the <a href="../../android/learn-more#bom">Firebase Android BoM</a> to control library versioning. 
 <pre>dependencies {
     // Import the BoM for the Firebase platform
-    implementation(platform("com.google.firebase:firebase-bom:35.1.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
 
     // Add the dependencies for the Firebase Phone Number Verification libraries
     // When using the BoM, you don't specify versions in Firebase library dependencies
@@ -71,20 +71,25 @@ class MyApplication : Application() {
 
 <pre data-language="kotlin">val fpnv = FirebasePhoneNumberVerification.getInstance()
 
-// Check all SIMs for support.
-fpnv.getVerificationSupportInfo()
+val supportInfo: Task&lt;List&lt;VerificationSupportResult&gt;&gt; = fpnv.getVerificationSupportInfo()
+
+// Cache this value for 1 hour to avoid exceeding per-device quota.
+val dcp: Task&lt;String&gt; = fpnv.getDigitalCredentialPayload("")
+
+Tasks.whenAllSuccess&lt;Any&gt;(supportInfo, dcp)
     .addOnSuccessListener { results -&gt;
-        if (results.any { it.isSupported() }) {
-            // At least one SIM is supported; okay to call getVerifiedPhoneNumber
+        // Triggered only if BOTH tasks succeed
+        val supportInfo = results[0] as List&lt;VerificationSupportResult&gt;
+        val dcp = results[1] as String
+        if (supportInfo.any { it.isSupported() }) {
+            // Both checks passed. Proceed to getVerifiedPhoneNumber
             // (see the next step).
-        } else {
-            // No SIMs are supported, so fall back to SMS verification.
         }
     }
-    .addOnFailureListener { e -&gt;
-        // Handle error.
+    .addOnFailureListener { exception -&gt;
+        // Triggered if AT LEAST ONE task fails. Fallback to SMS
     }
-</pre></section> </div> <h2 id="initiate-flow">4. Initiate the verification flow</h2> <p>To initiate the Firebase PNV flow, call the <code translate="no" dir="ltr">getVerifiedPhoneNumber()</code> method. Pass an <code translate="no" dir="ltr">Activity</code>, because the method displays the consent screen. A <code translate="no" dir="ltr">Context</code> that isn't an <code translate="no" dir="ltr">Activity</code>, such as your <code translate="no" dir="ltr">Application</code> context, fails with the error code <code translate="no" dir="ltr">ACTIVITY_CONTEXT_REQUIRED</code>.</p> <div> <section><p class="_code-tab"><strong>Kotlin (Android)</strong></p>
+</pre></section> </div> <aside class="caution"> <p> <strong>Known issue:</strong> If a device fails device integrity checks, <code translate="no" dir="ltr">getVerificationSupportInfo()</code> will return a success but <code translate="no" dir="ltr">getVerifiedPhoneNumber()</code> will fail. As a workaround, call <code translate="no" dir="ltr">getDigitalCredentialPayload()</code> in addition to <code translate="no" dir="ltr">getVerificationSupportInfo()</code> and check both results, as shown above. </p> </aside> <h2 id="initiate-flow">4. Initiate the verification flow</h2> <p>To initiate the Firebase PNV flow, call the <code translate="no" dir="ltr">getVerifiedPhoneNumber()</code> method. Pass an <code translate="no" dir="ltr">Activity</code>, because the method displays the consent screen. A <code translate="no" dir="ltr">Context</code> that isn't an <code translate="no" dir="ltr">Activity</code>, such as your <code translate="no" dir="ltr">Application</code> context, fails with the error code <code translate="no" dir="ltr">ACTIVITY_CONTEXT_REQUIRED</code>.</p> <div> <section><p class="_code-tab"><strong>Kotlin (Android)</strong></p>
 
 <pre data-language="kotlin">fpnv.getVerifiedPhoneNumber(this@MainActivity)
     .addOnSuccessListener { result -&gt;

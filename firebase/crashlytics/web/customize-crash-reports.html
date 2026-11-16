@@ -1,0 +1,126 @@
+<h1>Customize crash reports for Web</h1>   <table> <tr class="alt"> <td width="15%" style="vertical-align: middle;"><strong>Select platform:</strong></td> <td style="vertical-align: middle;"> <a class="button" href="../ios/customize-crash-reports">iOS+</a> <a class="button" href="../android/customize-crash-reports">Android</a> <a class="button button-primary" href="customize-crash-reports">Web</a> <a class="button" href="../flutter/customize-crash-reports">Flutter</a> <a class="button" href="../unity/customize-crash-reports">Unity</a> </td> </tr> </table> <p><br></p> <aside class="preview"><strong>Preview:</strong><span> Crashlytics for web apps is a <strong>preview</strong> release. A preview release is not subject to any SLA or deprecation policy and could change in backwards-incompatible ways.</span></aside> <p>In the Firebase console (<strong>DevOps &amp; Engagement</strong> &gt; <strong><a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a></strong>), you can click into an issue and get a detailed event report. You can customize those reports and manage your telemetry collection to help you better understand what is happening in your web app:</p> <ul> <li><a href="#log-excepts">Report handled exceptions programmatically</a></li> <li><a href="#add-keys">Add custom keys</a></li> <li><a href="#flush-telemetry-records">Force flush telemetry records for short-lived routines</a></li> <li><a href="#configure-sampling">Configure sampling rate</a></li> <li><a href="#disable-or-enable-telemetry">Disable or enable telemetry collection</a></li> </ul> <aside class="special"><strong>Important:</strong><span> Crashlytics support for web apps is rolling out over the next few days. If you don't yet see the experience in the Firebase console, check back soon!</span></aside> <h2 id="log-excepts">Report handled exceptions programmatically</h2> <p>You can record handled exceptions manually using <code translate="no" dir="ltr">recordError</code>. Routing errors and uncaught exceptions are captured automatically by your framework error boundaries.</p> <p>Here's how to track the failure prevalence and diagnostic attributes across your users:</p> 
+<pre>import { recordError, getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase';
+
+const crashlytics = getCrashlytics(app);
+
+async function submitPaymentForm() {
+  try {
+    await api.processTransaction();
+  } catch (error) {
+    // Manually record handled exceptions with diagnostic context
+    recordError(crashlytics, error, {
+      userTier: 'Premium Gold',
+      checkoutStage: 'BillingAddressVerification',
+      transactionCode: 'tx_8412_err',
+      retryAttempts: 2
+    });
+    showFallbackBanner(error);
+  }
+}
+</pre> <h2 id="add-keys">Add custom keys</h2> <p>Custom metadata keys help you understand the specific app state or user workflow leading up to a crash.</p> <p>You can log user activities, session states, and diagnostic details directly as key-value custom attributes using the optional metadata parameter when calling <code translate="no" dir="ltr">recordError</code>:</p> 
+<pre>import { recordError, getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase'; // Shared initialization script
+
+const crashlytics = getCrashlytics(app);
+
+// Pass custom key-value diagnostic metadata within recordError
+recordError(crashlytics, error, {
+  userTier: 'Premium Gold',
+  checkoutStage: 'BillingAddressVerification',
+  transactionCode: 'tx_8412_err',
+  retryAttempts: 2,
+  breadcrumb: 'User opened shopping cart',
+  lastAction: 'Click Checkout Button'
+});
+</pre> <p>These custom attributes are kept in the exception report and appear under the <strong>Keys</strong> tab in the <a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a> issue view.</p> <h2 id="flush-telemetry-records">Force flush telemetry records</h2> <p>By default, the web telemetry engine batches logs into memory segments to preserve battery life, CPU performance, and network bandwidth. However, for short-lived execution environments, logs must be uploaded immediately before the execution context is destroyed.</p> <p>You can use the asynchronous <code translate="no" dir="ltr">flush</code> command to send all queued errors to the backend immediately:</p> 
+<pre>import { recordError, flush, getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase';
+
+const crashlytics = getCrashlytics(app);
+
+async function handleApplicationCrash(error: Error) {
+  // Capture the error with immediate priority
+  recordError(crashlytics, error, { priority: 'IMMEDIATE' });
+
+  // Force an immediate upload before the process terminates or reloads
+  await flush(crashlytics);
+
+  // Safe to terminate or refresh the current execution context
+  window.location.reload();
+}
+</pre> <h2 id="configure-sampling">Configure sampling rate</h2> <p>If you sample a proportion of your user sessions to control telemetry volume and cost, you can configure sampling using any of the following options:</p> <ul> <li>
+<strong>Option 1</strong> <em>(recommended)</em>: <a href="#configure-sampling-console">Configure sampling rate in the Firebase console</a>
+</li> <li>
+<strong>Option 2</strong>: <a href="#configure-sampling-api">Set sampling rate using the <em>Firebase Telemetry Admin API</em></a>
+</li> </ul> <aside class="note"><strong>Note:</strong><span> To configure sampling rate, you must have the <strong>Owner</strong> or <strong>Editor</strong> role on the Firebase project (or a custom IAM role with the <code translate="no" dir="ltr">firebasetelemetryadmin.configs.list</code> and <code translate="no" dir="ltr">firebasetelemetryadmin.configs.update</code> permissions).</span></aside> <h3 id="configure-sampling-console">Option 1 <em>(recommended)</em>: Configure sampling rate in the Firebase console</h3> <ol> <li><p>In the Firebase console, go to the <strong>DevOps &amp; Engagement</strong> &gt; <strong><a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a></strong>.</p></li> <li><p>Select your web app from the drop-down selector at the top of the page.</p></li> <li><p>Click <strong>Configure sampling</strong> in the top-right corner of the dashboard.</p></li> <li><p>Set the <strong>Sampling rate</strong> percentage (between <code translate="no" dir="ltr">0%</code> and <code translate="no" dir="ltr">100%</code>) to control the percentage of events and sessions collected from clients.</p></li> </ol> <h3 id="configure-sampling-api">Option 2: Set sampling rate using the <em>Firebase Telemetry Admin API</em>
+</h3> <p>You can use the <em>Firebase Telemetry Admin API</em> (<code translate="no" dir="ltr">firebasetelemetryadmin.googleapis.com/v1alpha</code>) to manage telemetry collection settings for your Firebase apps.</p>  <ol> <li>
+<p>Configure the following required variables in your terminal:</p> 
+<pre>PROJECT_ID="PROJECT_ID"
+LOCATION="LOCATION"  # for example, global
+APP_ID="FIREBASE_APP_ID"  # for example, 1:1234567890:web:abcdef123456
+TOKEN=$(gcloud auth application-default print-access-token)
+</pre>
+</li> <li>
+<p>Find your <var translate="no">CONFIG_NAME</var> and then configure it as a variable in your terminal:</p> <p>Telemetry settings are managed using a <code translate="no" dir="ltr">Config</code> resource, so you need to find the specific <var translate="no">CONFIG_NAME</var> for your web app.</p> <ol> <li>
+<p>List the configs in your project and filter by your <var translate="no">FIREBASE_APP_ID</var>. The <code translate="no" dir="ltr">curl -G</code> and <code translate="no" dir="ltr">--data-urlencode</code> flags ensure the AIP-160 filter string is correctly URL-encoded:</p> 
+<pre>curl -G \
+  -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "filter=app_id=\"${APP_ID}\"" \
+  "https://firebasetelemetryadmin.googleapis.com/v1alpha/projects/${PROJECT_ID}/locations/${LOCATION}/configs"
+</pre>
+</li> <li>
+<p>In the JSON response, locate the <code translate="no" dir="ltr">name</code> field for your app (<code translate="no" dir="ltr">projects/<var translate="no">PROJECT_ID</var>/locations/<var translate="no">LOCATION</var>/configs/&lt;CONFIG_ID&gt;</code>), and then set it as your <code translate="no" dir="ltr">CONFIG_NAME</code> variable:</p> 
+<pre>CONFIG_NAME="CONFIG_NAME"
+</pre>
+</li> </ol>
+</li> <li>
+<p>Set the sampling rate:</p> <p>To adjust the sampling rate, use the <code translate="no" dir="ltr">PATCH</code> method to update the <code translate="no" dir="ltr">sampling_rate</code> field. You must specify <code translate="no" dir="ltr">updateMask=sampling_rate</code> in the query parameters. The sampling rate is a double value representing the percentage of sessions to collect (for example, <code translate="no" dir="ltr">0.25</code> for 25%):</p> 
+<pre># Example: Set sampling rate to 25%
+curl -X PATCH \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"sampling_rate\": 0.25,
+    \"app_id\": \"${APP_ID}\"
+  }" \
+  "https://firebasetelemetryadmin.googleapis.com/v1alpha/${CONFIG_NAME}?updateMask=sampling_rate"
+</pre>
+</li> </ol> <h2 id="disable-or-enable-telemetry">Disable or enable telemetry collection</h2> <p>By default, telemetry collection is enabled when you set up Crashlytics for your web app. If you need to disable or re-enable telemetry collection dynamically after installing the Crashlytics SDK, you can manage collection endpoints using the <em>Firebase Telemetry Admin API</em> (<code translate="no" dir="ltr">firebasetelemetryadmin.googleapis.com/v1alpha</code>).</p> <aside class="note"><strong>Note:</strong><span> To manage telemetry configuration resources, you must have the <strong>Owner</strong> or <strong>Editor</strong> role on the Firebase project (or a custom IAM role with the <code translate="no" dir="ltr">firebasetelemetryadmin.configs.list</code> and <code translate="no" dir="ltr">firebasetelemetryadmin.configs.update</code> permissions).</span></aside> <p>Before you can disable or enable telemetry, you need to set the following variables:</p>  <ol> <li>
+<p>Configure the following required variables in your terminal:</p> 
+<pre>PROJECT_ID="PROJECT_ID"
+LOCATION="LOCATION"  # for example, global
+APP_ID="FIREBASE_APP_ID"  # for example, 1:1234567890:web:abcdef123456
+TOKEN=$(gcloud auth application-default print-access-token)
+</pre>
+</li> <li>
+<p>Find your <var translate="no">CONFIG_NAME</var> and then configure it as a variable in your terminal:</p> <p>Telemetry settings are managed using a <code translate="no" dir="ltr">Config</code> resource, so you need to find the specific <var translate="no">CONFIG_NAME</var> for your web app.</p> <ol> <li>
+<p>List the configs in your project and filter by your <var translate="no">FIREBASE_APP_ID</var>. The <code translate="no" dir="ltr">curl -G</code> and <code translate="no" dir="ltr">--data-urlencode</code> flags ensure the AIP-160 filter string is correctly URL-encoded:</p> 
+<pre>curl -G \
+  -H "Authorization: Bearer $TOKEN" \
+  --data-urlencode "filter=app_id=\"${APP_ID}\"" \
+  "https://firebasetelemetryadmin.googleapis.com/v1alpha/projects/${PROJECT_ID}/locations/${LOCATION}/configs"
+</pre>
+</li> <li>
+<p>In the JSON response, locate the <code translate="no" dir="ltr">name</code> field for your app (<code translate="no" dir="ltr">projects/<var translate="no">PROJECT_ID</var>/locations/<var translate="no">LOCATION</var>/configs/&lt;CONFIG_ID&gt;</code>), and then set it as your <code translate="no" dir="ltr">CONFIG_NAME</code> variable:</p> 
+<pre>CONFIG_NAME="CONFIG_NAME"
+</pre>
+</li> </ol>
+</li> </ol> <h3 id="disable-telemetry-collection">Disable telemetry collection</h3> <p>Use the <code translate="no" dir="ltr">:disable</code> custom method to disable telemetry collection:</p> 
+<pre>curl -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}' \
+  "https://firebasetelemetryadmin.googleapis.com/v1alpha/${CONFIG_NAME}:disable"
+</pre> <h3 id="reenable-telemetry-collection">Re-enable telemetry collection</h3> <p>To re-enable telemetry collection, call the <code translate="no" dir="ltr">:enable</code> method:</p> 
+<pre>curl -X POST \
+  -H "Authorization: Bearer $TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{}' \
+  "https://firebasetelemetryadmin.googleapis.com/v1alpha/${CONFIG_NAME}:enable"
+</pre><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/crashlytics/web/customize-crash-reports" class="_attribution-link">https://firebase.google.com/docs/crashlytics/web/customize-crash-reports</a>
+  </p>
+</div>

@@ -1,0 +1,296 @@
+<h1>Get started with Crashlytics for Web</h1>   <table> <tr class="alt"> <td width="15%" style="vertical-align: middle;"><strong>Select platform:</strong></td> <td style="vertical-align: middle;"> <a class="button" href="../ios/get-started">iOS+</a> <a class="button" href="../android/get-started">Android</a> <a class="button" href="../android/get-started-ndk">Android NDK</a> <a class="button button-primary" href="get-started">Web</a> <a class="button" href="../flutter/get-started">Flutter</a> <a class="button" href="../unity/get-started">Unity</a> </td> </tr> </table> <p><br></p> <aside class="preview"><strong>Preview:</strong><span> Crashlytics for web apps is a <strong>preview</strong> release. A preview release is not subject to any SLA or deprecation policy and could change in backwards-incompatible ways.</span></aside> <p>This guide describes how to get started with Firebase Crashlytics in your web app.</p> <p>After you've set up the Firebase Crashlytics SDK in your app, you can get comprehensive crash reports in the Firebase console. With Crashlytics for web apps, you get reports for errors.</p> <aside class="special"><strong>Important:</strong><span> Crashlytics support for web apps is rolling out over the next few days. If you don't yet see the experience in the Firebase console, check back soon!</span></aside> <h2 id="before-you-begin">Before you begin</h2> <p>Setting up Crashlytics requires tasks both in the Firebase console and your IDE (like adding your app's Firebase configuration and the Crashlytics SDK). To finish setup, you'll need to force a test crash to send your first crash report to Firebase.</p> <p>To manually set up Crashlytics in your web app, make sure you have completed the following prerequisites:</p> <ul> <li><p>Create a Firebase project and Firebase app if you don't already have one. If you haven't already, <a href="../../web/setup">add Firebase to your JavaScript project</a>.</p></li> <li><p>Make sure that your account has <strong>Owner</strong> permissions on your project. This is required to enable the necessary APIs and IAM roles.</p></li> <li><p>Make sure that your Firebase project is on the <a href="https://firebase.google.com/pricing">pay-as-you-go Blaze pricing plan</a>. Crashlytics for web uses Cloud Logging for telemetry storage and Cloud Storage for source map storage, which are paid products with a no-cost tier. Learn more about <a href="https://cloud.google.com/products/observability/pricing" class="external">Logging pricing</a> and <a href="https://cloud.google.com/storage/pricing" class="external">Cloud Storage pricing</a>.</p></li> </ul> <h2 id="enable-crashlytics">
+<strong>Step 1</strong>: Enable Crashlytics for your web app</h2> <p>Crashlytics for web uses Cloud Logging, Error Reporting, and Cloud Storage, so you need to enable these APIs and configure permissions for your project. You can enable Crashlytics for your web app using either the Firebase console or the Firebase CLI.</p> <h3 id="enable-crashlytics-using-console">Use the Firebase console</h3> <ol> <li><p>In the Firebase console, go to <strong>DevOps &amp; Engagement</strong> &gt; <strong><a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a></strong>.</p></li> <li><p>Select your web app from the drop-down selector at the top of the page.</p></li> <li><p>Click <strong>Set up Crashlytics</strong> and follow the on-screen instructions.</p></li> </ol> <h3 id="enable-crashlytics-using-cli">Use the Firebase CLI</h3> <aside class="special"><strong>Important:</strong><span> While Crashlytics support for web apps is rolling out over the next few days, we recommend using the Firebase console for setup. If you use the Firebase CLI right now to set up Crashlytics, you might not be able to see your crashes in the Crashlytics dashboard until later this week.</span></aside> <p>If you prefer configuring your project from the terminal or using an AI coding agent, you can use the Firebase CLI:</p> <ol> <li><p>Make sure that you have <strong>Firebase CLI v15.35.0 or later</strong> installed and that you're authenticated (<code translate="no" dir="ltr">firebase login</code>). Learn how to <a href="../../cli">install or update the Firebase CLI</a>.</p></li> <li>
+<p>Run the following command to set up Crashlytics for your web app:</p> 
+<pre>firebase crashlytics:setup \
+  --app FIREBASE_APP_ID \
+  --project PROJECT_ID
+</pre> <p>This command performs the following setup steps:</p> <ul> <li><p>Verifies that your project is on the pay-as-you-go Blaze pricing plan, and prompts you to upgrade if needed.</p></li> <li><p>Enables the required Crashlytics and telemetry APIs (<code translate="no" dir="ltr">firebasetelemetry.googleapis.com</code>, <code translate="no" dir="ltr">firebasetelemetryadmin.googleapis.com</code>, <code translate="no" dir="ltr">firebasecrashlytics.googleapis.com</code>, and <code translate="no" dir="ltr">clienttelemetry.googleapis.com</code>).</p></li> <li><p>If your web app's API key has API restrictions, adds <code translate="no" dir="ltr">clienttelemetry.googleapis.com</code> to its allowed APIs.</p></li> <li><p>Configures Crashlytics telemetry settings for your web app.</p></li> <li><p>When run interactively, prompts you to optionally enable email alerts for new and regressed issues.</p></li> </ul>
+</li> </ol> <h2 id="add-sdk">
+<strong>Step 2</strong>: Add and initialize the SDK in your app</h2> <ol> <li>
+<p>Install the Crashlytics SDK:</p> 
+<pre>npm install firebase
+</pre>
+</li> <li>
+<p>Initialize your <code translate="no" dir="ltr">FirebaseApp</code> instance:</p> <p>Create a central configuration utility file to use singleton initialization. To find your Firebase app configuration values, go to your <nobr><span class="material-icons" aria-hidden="true" translate="no">settings</span> <strong>Project settings</strong></nobr> &gt; <a href="https://console.firebase.google.com/project/_/settings/general/" class="external"><strong>General</strong> page</a> in the Firebase console, go to the <strong>Your apps</strong> card, and select your web app.</p> 
+<pre>// src/lib/firebase.ts
+import { initializeApp, getApps, getApp } from '@firebase/app';
+
+const firebaseConfig = {
+  apiKey: "API_KEY",
+  authDomain: "AUTH_DOMAIN",
+  projectId: "PROJECT_ID",
+  storageBucket: "STORAGE_BUCKET",
+  messagingSenderId: "MESSAGING_SENDER_ID",
+  appId: "FIREBASE_APP_ID"
+};
+
+// Guarantee singleton initialization across renders or module refreshes
+export const app = getApps().length === 0
+  ? initializeApp(firebaseConfig)
+  : getApp();
+</pre>
+</li> </ol> <h2 id="configure-automatic-error-capturing">
+<strong>Step 3</strong>: Configure automatic error capturing for your framework</h2> <p>Both automatic framework error receivers and manual trackers use your shared <code translate="no" dir="ltr">FirebaseApp</code> instance. Select your framework to configure automatic error capturing:</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
+<p>Integrate with the Angular global error-catching runtime and automatic route tracking by adding <code translate="no" dir="ltr">provideCrashlytics(() =&gt; app)</code> to your app's providers in <code translate="no" dir="ltr">src/app/app.config.ts</code>:</p> 
+<pre data-language="">// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { provideCrashlytics } from '@firebase/crashlytics/angular';
+import { app } from '../lib/firebase'; // Shared initialization script
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideCrashlytics(() =&gt; app)
+  ]
+};
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">provideCrashlytics</code> registers a custom <code translate="no" dir="ltr">ErrorHandler</code> to track uncaught zone crashes (<code translate="no" dir="ltr">Zone.js</code>) and uses internal <code translate="no" dir="ltr">Router</code> instances to build dynamic routes (such as <code translate="no" dir="ltr">/dashboard/user/:id</code>) rather than logging literal URLs, keeping telemetry free of personally identifiable information.</span></aside></section> <section><p class="_code-tab"><strong>Next.js</strong></p>
+<p><strong>Next.js 15.3+ (recommended): Client instrumentation (<code translate="no" dir="ltr">instrumentation-client.ts</code>)</strong></p> <p>Next.js 15.3+ includes native client-side instrumentation via <code translate="no" dir="ltr">instrumentation-client.ts</code> (or <code translate="no" dir="ltr">instrumentation-client.js</code>). Next.js executes this file in the browser before React hydration begins.</p> <p>Create <code translate="no" dir="ltr">src/instrumentation-client.ts</code> (or <code translate="no" dir="ltr">instrumentation-client.ts</code> in your project root if not using a <code translate="no" dir="ltr">src/</code> directory) and initialize Crashlytics:</p> 
+<pre data-language="">// src/instrumentation-client.ts
+import { getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase'; // Shared initialization script
+
+getCrashlytics(app);
+</pre> <p>This single file initializes Crashlytics before React hydration and automatically registers global error listeners (<code translate="no" dir="ltr">error</code> and <code translate="no" dir="ltr">unhandledrejection</code>) with zero modifications to <code translate="no" dir="ltr">src/app/layout.tsx</code> or any React component.</p> <p><strong>Next.js &lt; 15.3: Client-side (App Router layout)</strong></p> <p>For Next.js versions earlier than 15.3, <code translate="no" dir="ltr">layout.tsx</code> is a Server Component by default. Because <code translate="no" dir="ltr">FirebaseApp</code> is non-serializable, wrap <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> (from <code translate="no" dir="ltr">@firebase/crashlytics/react</code> to initialize Crashlytics and capture uncaught errors) in a Client Component (such as <code translate="no" dir="ltr">src/components/CrashlyticsProvider.tsx</code>) marked with the <code translate="no" dir="ltr">'use client'</code> directive:</p> 
+<pre data-language="">// src/components/CrashlyticsProvider.tsx
+'use client';
+
+import React from 'react';
+import { FirebaseCrashlytics } from '@firebase/crashlytics/react';
+import { app } from '../lib/firebase'; // Shared initialization script
+
+export function CrashlyticsProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    &lt;&gt;
+      &lt;FirebaseCrashlytics firebaseApp={app} /&gt;
+      {children}
+    &lt;/&gt;
+  );
+}
+</pre> <p>Then wrap your root layout with <code translate="no" dir="ltr">&lt;CrashlyticsProvider&gt;</code>:</p> 
+<pre data-language="">// src/app/layout.tsx
+import React from 'react';
+import { CrashlyticsProvider } from '../components/CrashlyticsProvider';
+
+export default function RootLayout({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    &lt;html lang="en"&gt;
+      &lt;body&gt;
+        &lt;CrashlyticsProvider&gt;
+          {children}
+        &lt;/CrashlyticsProvider&gt;
+      &lt;/body&gt;
+    &lt;/html&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>React (without React Router)</strong></p>
+<p>Wrap your root app component (typically <code translate="no" dir="ltr">src/App.tsx</code> or <code translate="no" dir="ltr">src/main.tsx</code>) with the <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> error boundary component. This acts as the global receiver, handling unhandled rejections and exceptions from the browser and React UI. It wraps all child component hierarchies and automatically captures uncaught exceptions or routing errors:</p> 
+<pre data-language="">// src/App.tsx
+import React from 'react';
+import { FirebaseCrashlytics } from '@firebase/crashlytics/react';
+import { app } from './lib/firebase'; // Shared initialization script
+
+export default function App({
+  children,
+}: {
+  children?: React.ReactNode;
+}) {
+  return (
+    &lt;FirebaseCrashlytics firebaseApp={app}&gt;
+      {children}
+    &lt;/FirebaseCrashlytics&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>React Router (v6+)</strong></p>
+<p>If you're using React Router v6+, replace React Router's <code translate="no" dir="ltr">&lt;Routes&gt;</code> container with <code translate="no" dir="ltr">&lt;CrashlyticsRoutes&gt;</code>. This automatically maps error boundaries across routes and tracks errors using templated path names, such as <code translate="no" dir="ltr">/profile/:userId</code>:</p> 
+<pre data-language="">// src/App.tsx
+import React from 'react';
+import { BrowserRouter, Route } from 'react-router-dom';
+import { CrashlyticsRoutes } from '@firebase/crashlytics/react-router';
+import { app } from './lib/firebase'; // Shared initialization script
+import Home from './pages/Home';
+import Profile from './pages/Profile';
+import Product from './pages/Product';
+
+export default function App() {
+  return (
+    &lt;BrowserRouter&gt;
+      &lt;CrashlyticsRoutes firebaseApp={app}&gt;
+        &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+        &lt;Route path="/profile/:userId" element={&lt;Profile /&gt;} /&gt;
+        &lt;Route path="/product/:productId/details" element={&lt;Product /&gt;} /&gt;
+      &lt;/CrashlyticsRoutes&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>TanStack Router</strong></p>
+<p>If your app uses TanStack Router, initialize Crashlytics with <code translate="no" dir="ltr">getCrashlytics(app)</code> and attach default error recording directly inside your router instance configuration (<code translate="no" dir="ltr">defaultOnCatch</code>):</p> 
+<pre data-language="">import { recordError, getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase'; // Shared initialization script
+
+import { createRouter } from '@tanstack/react-router';
+import { routeTree } from './routeTree.gen';
+
+const crashlytics = getCrashlytics(app);
+
+const router = createRouter({
+  routeTree,
+  defaultOnCatch: (error, errorInfo) =&gt; {
+    recordError(crashlytics, error, errorInfo);
+  },
+});
+</pre>
+<aside class="note"><strong>Note:</strong><span> Calling <code translate="no" dir="ltr">getCrashlytics(app)</code> automatically registers global listeners for uncaught window errors and unhandled promise rejections, while <code translate="no" dir="ltr">defaultOnCatch</code> captures errors caught during routing and component rendering within TanStack Router.</span></aside></section> </div> <h2 id="set-app-version">
+<em>(Optional)</em> <strong>Step 4</strong>: Set up app versioning</h2> <p>Adding a clear version string to your web app builds is highly recommended so you can isolate regressions to specific deployments. Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code> when initializing the Crashlytics SDK for your framework (using a release string or a build-time environment variable, such as <code translate="no" dir="ltr">process.env.NEXT_PUBLIC_APP_VERSION</code> or <code translate="no" dir="ltr">import.meta.env.VITE_APP_VERSION</code>):</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
+<p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">provideCrashlytics</code> in <code translate="no" dir="ltr">src/app/app.config.ts</code>:</p> 
+<pre data-language="">// src/app/app.config.ts
+import { ApplicationConfig } from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { provideCrashlytics } from '@firebase/crashlytics/angular';
+import { app } from '../lib/firebase'; // Shared initialization script
+import { routes } from './app.routes';
+
+export const appConfig: ApplicationConfig = {
+  providers: [
+    provideRouter(routes),
+    provideCrashlytics(() =&gt; app, {
+      appVersion: 'APP_VERSION'
+    })
+  ]
+};
+</pre></section> <section><p class="_code-tab"><strong>Next.js</strong></p>
+<p><strong>Next.js 15.3+ (recommended): Client instrumentation (<code translate="no" dir="ltr">instrumentation-client.ts</code>)</strong></p> <p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code> in <code translate="no" dir="ltr">src/instrumentation-client.ts</code>:</p> 
+<pre data-language="">// src/instrumentation-client.ts
+import { getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase'; // Shared initialization script
+
+getCrashlytics(app, {
+  appVersion: 'APP_VERSION'
+});
+</pre> <p><strong>Next.js &lt; 15.3: Client-side (App Router layout)</strong></p> <p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/components/CrashlyticsProvider.tsx</code>:</p> 
+<pre data-language="">// src/components/CrashlyticsProvider.tsx
+'use client';
+
+import React from 'react';
+import { FirebaseCrashlytics } from '@firebase/crashlytics/react';
+import { app } from '../lib/firebase'; // Shared initialization script
+
+const crashlyticsOptions = {
+  appVersion: 'APP_VERSION'
+};
+
+export function CrashlyticsProvider({
+  children,
+}: {
+  children: React.ReactNode;
+}) {
+  return (
+    &lt;&gt;
+      &lt;FirebaseCrashlytics
+        firebaseApp={app}
+        crashlyticsOptions={crashlyticsOptions}
+      /&gt;
+      {children}
+    &lt;/&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>React (without React Router)</strong></p>
+<p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
+<pre data-language="">// src/App.tsx
+import React from 'react';
+import { FirebaseCrashlytics } from '@firebase/crashlytics/react';
+import { app } from './lib/firebase'; // Shared initialization script
+
+const crashlyticsOptions = {
+  appVersion: 'APP_VERSION'
+};
+
+export default function App({
+  children,
+}: {
+  children?: React.ReactNode;
+}) {
+  return (
+    &lt;FirebaseCrashlytics
+      firebaseApp={app}
+      crashlyticsOptions={crashlyticsOptions}
+    &gt;
+      {children}
+    &lt;/FirebaseCrashlytics&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>React Router (v6+)</strong></p>
+<p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;CrashlyticsRoutes&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
+<pre data-language="">// src/App.tsx
+import React from 'react';
+import { BrowserRouter, Route } from 'react-router-dom';
+import { CrashlyticsRoutes } from '@firebase/crashlytics/react-router';
+import { app } from './lib/firebase'; // Shared initialization script
+import Home from './pages/Home';
+import Profile from './pages/Profile';
+import Product from './pages/Product';
+
+const crashlyticsOptions = {
+  appVersion: 'APP_VERSION'
+};
+
+export default function App() {
+  return (
+    &lt;BrowserRouter&gt;
+      &lt;CrashlyticsRoutes
+        firebaseApp={app}
+        crashlyticsOptions={crashlyticsOptions}
+      &gt;
+        &lt;Route path="/" element={&lt;Home /&gt;} /&gt;
+        &lt;Route path="/profile/:userId" element={&lt;Profile /&gt;} /&gt;
+        &lt;Route path="/product/:productId/details" element={&lt;Product /&gt;} /&gt;
+      &lt;/CrashlyticsRoutes&gt;
+    &lt;/BrowserRouter&gt;
+  );
+}
+</pre></section> <section><p class="_code-tab"><strong>TanStack Router</strong></p>
+<p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code>:</p> 
+<pre data-language="">import { recordError, getCrashlytics } from '@firebase/crashlytics';
+import { app } from './lib/firebase'; // Shared initialization script
+
+import { createRouter } from '@tanstack/react-router';
+import { routeTree } from './routeTree.gen';
+
+const crashlytics = getCrashlytics(app, {
+  appVersion: 'APP_VERSION'
+});
+
+const router = createRouter({
+  routeTree,
+  defaultOnCatch: (error, errorInfo) =&gt; {
+    recordError(crashlytics, error, errorInfo);
+  },
+});
+</pre></section> </div> <h2 id="force-test-crash">
+<strong>Step 5</strong>: Force a test crash</h2> <p>To finish setting up Crashlytics and see initial data in the Crashlytics dashboard of the Firebase console, you need to force a test crash.</p> <ol> <li>
+<p>Add code to your app that you can use to force a test crash.</p> <p>Add a test button or route trigger to your React, Next.js, or Angular app that throws a runtime error when clicked:</p> 
+<pre>// Trigger an unhandled exception on button click or route load
+function handleTestCrash() {
+  throw new Error("Crashlytics Web SDK Test Unhandled Error!");
+}
+</pre> <p>If you configured automatic error capturing with <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> (React or Next.js), <code translate="no" dir="ltr">provideCrashlytics</code> (Angular), or <code translate="no" dir="ltr">&lt;CrashlyticsRoutes&gt;</code> (React Router), throwing this error automatically captures the exception and schedules it for upload.</p>
+</li> <li><p>Build and run your app, then trigger the test error so that your app sends its first crash report to Firebase.</p></li> <li>
+<p>In the Firebase console, go to the <strong>DevOps &amp; Engagement</strong> &gt; <strong><a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a></strong> to check for your test crash report:</p> <ol> <li><p>Select your web app from the drop-down selector at the top of the page.</p></li> <li><p>Refresh the page. Your test exception should appear in the <strong>Issues</strong> table within a few minutes.</p></li> </ol>
+</li> </ol> <p>If you've refreshed the console and you're still not seeing the test crash after five to ten minutes, see <a href="test-implementation#troubleshooting-setup">Troubleshooting your setup</a>.</p> <p><br></p> <p>Crashlytics is now monitoring your web app for errors. Visit the <a href="https://console.firebase.google.com/project/_/crashlytics" class="link external gc-analytics-event" data-category="console" data-action="linkClick"><b>Crashlytics</b> dashboard</a> to view and investigate all your reports and statistics.</p> <h2 id="next-steps">Next steps</h2> <ul> <li>
+<strong><a href="get-deobfuscated-reports">Get readable crash reports</a></strong>: Set up automatic source map (<code translate="no" dir="ltr">.js.map</code>) uploading so your production stack traces display original filenames and line numbers.</li> <li>
+<strong><a href="customize-crash-reports">Customize crash reports</a></strong>: Learn how to report handled exceptions, add custom keys, force flush telemetry records, and configure sampling.</li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/crashlytics/web/get-started" class="_attribution-link">https://firebase.google.com/docs/crashlytics/web/get-started</a>
+  </p>
+</div>

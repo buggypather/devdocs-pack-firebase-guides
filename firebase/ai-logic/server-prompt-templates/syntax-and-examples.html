@@ -1,6 +1,6 @@
 <h1>Template format, syntax, and examples</h1> <aside class="preview"><b>Preview</b>: Using server prompt templates is a feature that's in Preview, which means that it isn't subject to any SLA or deprecation policy and could change in backwards-incompatible ways. </aside> <p><br></p> <p>For <span class='\"notranslate\"'>Firebase AI Logic</span>, the Firebase console provides a guided UI for you to specify the contents of a template.</p> <p>Server prompt templates use a Dotprompt-based syntax and format. On this page, you can find detailed descriptions of the template format and syntax, along with examples.</p> <p>Here are the most important components for an example request to a <span class='\"notranslate\"'>Gemini</span> model:</p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 
 {{role "system"}}
@@ -9,15 +9,15 @@ Use a tabular or clearly delineated list format for line items.
 
 {{role "user"}}
 Create an example customer invoice for a customer named {{customerName}}.
-</pre> <ul> <li><p>The top section within the triple-dashes contains the model name as well as optionally any model configuration, input validation, or schema you want to send in the request. It's written as key-value pairs and is commonly called YAML <em>frontmatter</em>.</p></li> <li><p>The body of the template contains the prompt. It can also optionally include system instructions and input values (using <a href="https://handlebarsjs.com/guide/" class="external">Handlebars</a> syntax).</p></li> </ul> <aside class="special"><strong>Important:</strong><span> Make sure to review the list of <a href="best-practices-and-considerations">not-yet-supported features</a> for the initial release of server prompt templates.</span></aside> <p><br></p> <p>This page provides detailed descriptions of the template format and syntax, along with examples, for the following:</p> <ul> <li><p><a href="#gemini-hello-world">Hello world</a></p></li> <li><p><a href="#gemini-model-config">Model configuration</a></p></li> <li><p><a href="#gemini-thinking">Thinking configuration</a></p></li> <li><p><a href="#gemini-safety-settings">Safety settings</a></p></li> <li><p><a href="#gemini-system-instructions">System instructions</a></p></li> <li><p><a href="#gemini-input-variables">Input variables</a></p></li> <li><p><a href="#gemini-control-flows">Control flows (loops &amp; conditionals)</a></p></li> <li><p><a href="#gemini-input-validation-and-schema">Input validation and schema</a></p></li> <li><p><a href="#gemini-output-schema">Output schema</a></p></li> <li><p><a href="#gemini-multimodal-input">Multimodal input (images, videos, audio, PDFs, etc.)</a></p></li> <li><p><a href="#tools">Tool use (function calling, code execution, URL context, Grounding with <nobr>Google Search</nobr>, Grounding with <nobr>Google Maps</nobr>)</a></p></li> </ul> <p>All the examples on this page show templates that use <code translate="no" dir="ltr">gemini-3.8-flash</code>, but you can use any <span class='\"notranslate\"'>Gemini</span> model supported by <span class='\"notranslate\"'>Firebase AI Logic</span> (except for Gemini Live API models).</p> <h2 id="gemini-hello-world">Hello world</h2> <p>Here's a minimal example of a server prompt template:</p> <p><strong>Configuration (frontmatter)</strong></p> 
+</pre> <ul> <li><p>The top section within the triple-dashes contains the model name as well as optionally any model configuration, input validation, or schema you want to send in the request. It's written as key-value pairs and is commonly called YAML <em>frontmatter</em>.</p></li> <li><p>The body of the template contains the prompt. It can also optionally include system instructions and input values (using <a href="https://handlebarsjs.com/guide/" class="external">Handlebars</a> syntax).</p></li> </ul> <aside class="special"><strong>Important:</strong><span> Make sure to review the list of <a href="best-practices-and-considerations">not-yet-supported features</a> for the initial release of server prompt templates.</span></aside> <p><br></p> <p>This page provides detailed descriptions of the template format and syntax, along with examples, for the following:</p> <ul> <li><p><a href="#gemini-hello-world">Hello world</a></p></li> <li><p><a href="#gemini-model-config">Model configuration</a></p></li> <li><p><a href="#gemini-thinking">Thinking configuration</a></p></li> <li><p><a href="#gemini-safety-settings">Safety settings</a></p></li> <li><p><a href="#gemini-system-instructions">System instructions</a></p></li> <li><p><a href="#gemini-input-variables">Input variables</a></p></li> <li><p><a href="#gemini-control-flows">Control flows (loops &amp; conditionals)</a></p></li> <li><p><a href="#gemini-input-validation-and-schema">Input validation and schema</a></p></li> <li><p><a href="#gemini-output-schema">Output schema</a></p></li> <li><p><a href="#gemini-multimodal-input">Multimodal input (images, videos, audio, PDFs, etc.)</a></p></li> <li><p><a href="#tools">Tool use (function calling, code execution, URL context, Grounding with <nobr>Google Search</nobr>, Grounding with <nobr>Google Maps</nobr>)</a></p></li> </ul> <p>All the examples on this page show templates that use <code translate="no" dir="ltr">gemini-4-hydrogen</code>, but you can use any <span class='\"notranslate\"'>Gemini</span> model supported by <span class='\"notranslate\"'>Firebase AI Logic</span> (except for Gemini Live API models).</p> <h2 id="gemini-hello-world">Hello world</h2> <p>Here's a minimal example of a server prompt template:</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 </pre> <p><strong>Prompt and (as applicable) system instructions</strong></p> 
 <pre>Write a story about a magic backpack.
 </pre> <p><br></p> <hr> <h2 id="gemini-control-response-generation">Control generation of responses</h2> <p>You can control the generation of responses in a variety of ways depending on your use case and the level of control that you need.</p> <h3 id="gemini-model-config">Model configuration</h3> <p>Set a <a href="../model-parameters">model configuration</a> to control how the model generates a response, like max output tokens, stop sequences, etc.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 config:
   maxOutputTokens: 200
   stopSequences: ["red"]
@@ -27,7 +27,7 @@ config:
 </pre> <p><br></p> <h3 id="gemini-thinking">Thinking configuration</h3> <p>Specify a <a href="../thinking">thinking-related configuration</a> for models that support thinking.</p> <aside class="note"><strong>Note:</strong><span> The <span class='\"notranslate\"'>Gemini 2.5</span> models use <em>thinking budget</em> instead of <em>thinking level</em>, and the <span class='\"notranslate\"'>Gemini 3.x</span> models support <em>thinking budget</em> for backwards-compatibility. However, the <span class='\"notranslate\"'>Gemini 4.x</span> models do <em><strong>not</strong></em> support <em>thinking budget</em> (and will return a 400 error if it's set). Also, if you set both <code translate="no" dir="ltr">thinkingLevel</code> and <code translate="no" dir="ltr">thinkingBudget</code> in the same config, the request returns an error.</span></aside> <p><strong>Configuration (frontmatter)</strong></p> <ul> <li>
 <p><span class='\"notranslate\"'>Gemini 3.x</span> and later models (thinking levels)</p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 config:
   thinkingConfig:
     thinkingLevel: medium
@@ -48,7 +48,7 @@ config:
 <pre>Solve x^2 + 4x + 4 = 0
 </pre> <p><br></p> <h3 id="gemini-safety-settings">Safety settings</h3> <p>Use <a href="../safety-settings">safety settings</a> to adjust the likelihood of getting responses that may be considered harmful.</p> <p><strong>Configuration (frontmatter)</strong></p> <p>Example with one safety setting:</p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 config:
   safetySettings:
     - category: HARM_CATEGORY_HARASSMENT
@@ -56,7 +56,7 @@ config:
 ---
 </pre> <p>Example with multiple safety settings:</p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 config:
   safetySettings:
     - category: HARM_CATEGORY_HARASSMENT
@@ -68,7 +68,7 @@ config:
 <pre>Write a story about a magic backpack.
 </pre> <p><br></p> <h3 id="gemini-system-instructions">System instructions</h3> <p>Set <a href="../system-instructions">system instructions</a> to steer the behavior of the model. You include them as part of the prompt:</p> <ul> <li><p>Specify the system instructions using the <code translate="no" dir="ltr">{{role "system"}}</code> syntax.</p></li> <li><p>Specify the text prompt using the <code translate="no" dir="ltr">{{role "user"}}</code> syntax.</p></li> </ul> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 </pre> <p><strong>Prompt and (as applicable) system instructions</strong></p> 
 <pre>{{role "system"}}
@@ -79,7 +79,7 @@ Use a tabular or clearly delineated list format for line items.
 Create an example customer invoice for a customer.
 </pre> <p><br></p> <hr> <h2 id="gemini-input-variables">Input variables</h2> <p>Some prompts are static, but you often need to include some data from the user as part of the prompt.</p> <p>You can include dynamic input variables in the prompt using <a href="https://handlebarsjs.com/guide/" class="external">Handlebars</a> expressions, which are contained within <code translate="no" dir="ltr">{{ }}</code> tags in the format of <code translate="no" dir="ltr">{{variableName}}</code> or <code translate="no" dir="ltr">{{object.propertyName}}</code> (for example, <code translate="no" dir="ltr">Hello, {{name}} from {{address.city}}</code>).</p> <aside class="special"><strong>Important:</strong><span> Always provide <a href="#gemini-input-validation-and-schema">input validation</a> to ensure that the data passed in the request matches your expectations. Note that if you use an input variable in your prompt and you provide input validation schema, then that value is considered required (unless you denote it as optional in the schema).</span></aside> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 </pre> <p><strong>Prompt and (as applicable) system instructions</strong></p> 
 <pre>Create an example customer invoice for a customer named {{customerName}}.
@@ -246,7 +246,7 @@ catch (Exception e) {
 <code translate="no" dir="ltr">@last</code>: true when iterating the last item of an <code translate="no" dir="ltr">#each</code> block.</li> <li>
 <code translate="no" dir="ltr">@index</code>: gives the (zero-based) index position of the current element.</li> </ul> <p>See the <a href="https://handlebarsjs.com/guide/builtin-helpers.html" class="external">Handlebars documentation</a> for information on all of the built-in logical helpers.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 </pre> <p><strong>Prompt and (as applicable) system instructions</strong></p> 
 <pre>Create an example customer invoice for a customer named {{customerName}}.
@@ -273,7 +273,7 @@ Hello Guest
 {{/if}}
 </pre> <p><br></p> <hr> <h2 id="gemini-input-validation-and-schema">Input validation and schema</h2> <p>If you have data coming from the client, we strongly recommend using input schema to help protect against prompt injection as well as ensure that the data passed in the request matches your expectations.</p> <ul> <li><p>You can provide default values in case the client doesn't provide a value.</p></li> <li><p>The schema supports scalar types <code translate="no" dir="ltr">string</code>, <code translate="no" dir="ltr">integer</code>, <code translate="no" dir="ltr">number</code>, <code translate="no" dir="ltr">boolean</code>, and <code translate="no" dir="ltr">object</code>. Objects, arrays, and enums are denoted by a parenthetical after the field name.</p></li> <li><p>All properties are considered required unless you denote it as optional with <code translate="no" dir="ltr">?</code>. When a property is marked as optional, it's also made nullable to provide more leniency for LLMs to return null instead of omitting a field.</p></li> </ul> <aside class="note"><strong>Note:</strong><span> If you specify an input schema and the client fails to pass valid inputs with a request, then the request will be rejected with a 400 error.</span></aside> <p>Here's a <strong>basic example</strong> for providing input schema. You can find a more advanced schema just below.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 input:
   default:
     isVipCustomer: false
@@ -299,7 +299,7 @@ Give the customer a 5% discount.
 {{/if}}
 </pre> <p><section class="expandable" id="gemini-input-validation-and-schema-complex"> <p class="showalways" id="gemini-input-validation-and-schema-complex">View a more <strong>complex example</strong> for providing input schema</p></section></p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 input:
   schema:
     customer:
@@ -375,7 +375,7 @@ Give the customer a 5% discount.
 {{/if}}
 </pre>  <p><br></p> <hr> <h2 id="gemini-output-schema">Output schema</h2> <p>If you want the model to generate <a href="../generate-structured-output">structured JSON output</a>, then you can specify an output schema. By specifying <code translate="no" dir="ltr">format: json</code>, you're constraining the model to always return a JSON response that follows the specified schema.</p> <ul> <li><p>The schema supports scalar types <code translate="no" dir="ltr">string</code>, <code translate="no" dir="ltr">integer</code>, <code translate="no" dir="ltr">number</code>, <code translate="no" dir="ltr">boolean</code>, and <code translate="no" dir="ltr">object</code>. Objects, arrays, and enums are denoted by a parenthetical after the field name.</p></li> <li><p>All properties are considered required unless you denote it as optional with <code translate="no" dir="ltr">?</code>. When a property is marked as optional, it's also made nullable to provide more leniency for LLMs to return null instead of omitting a field.</p></li> </ul> <aside class="note"><strong>Note:</strong><span> Server prompt templates do <em><strong>not</strong></em> yet support <a href="../generate-structured-output#generate-enum-basic">constraining the output to a list of enums</a>.</span></aside> <p>Here's a <strong>basic example</strong> for generating structured JSON output. You can find a more advanced schema just below.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 output:
   format: json
   schema:
@@ -389,7 +389,7 @@ output:
 <pre>Create an example customer invoice.
 </pre> <p><section class="expandable" id="gemini-output-schema-complex"> <p class="showalways" id="gemini-output-schema-complex">View a more <strong>complex example</strong> for generating structured JSON output</p></section></p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 output:
   format: json
   schema:
@@ -417,7 +417,7 @@ output:
   }
 </pre>  <h3 id="gemini-multimodal-input-basic">Basic example (multimodal input)</h3> <p>Here's a <strong>basic example</strong> for providing multimodal input. You can find a more complex example just below.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 ---
 </pre> <p><strong>Prompt and (as applicable) system instructions</strong></p> 
 <pre>Describe this image
@@ -425,7 +425,7 @@ model: 'gemini-3.8-flash'
 {{media type="mimeType" data="imageData"}}
 </pre> <h3 id="gemini-multimodal-input-complex">Complex example (multimodal input)</h3> <p>Here's a more <strong>complex example</strong> for providing multimodal input.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: gemini-3.8-flash
+model: gemini-4-hydrogen
 input:
   schema:
     image_urls?(array, urls of external images): string
@@ -452,7 +452,7 @@ What do the following images have in common?
 {{/each}}
 </pre> <p><br></p> <hr> <h2 id="tools">Tool use</h2> <p>Server prompt templates support the following tools.</p> <ul> <li><p><a href="#function-calling">Function calling</a></p></li> <li><p><a href="#code-execution">Code execution</a></p></li> <li><p><a href="#url-context">URL context</a></p></li> <li><p><a href="#grounding-with-google-search">Grounding with <nobr>Google Search</nobr></a></p></li> <li><p><a href="#grounding-with-google-maps">Grounding with <nobr>Google Maps</nobr></a></p></li> </ul> <p>If you want your users to provide any additional information for the request to the model, then use <a href="#gemini-input-variables">input variables</a> within the server prompt template, along with <a href="#gemini-input-validation-and-schema">input validation</a>.</p> <aside class="special"><strong>Important:</strong><span> During initialization of the model in your client code, do <em><strong>not</strong></em> list the tools that the model has access to. Instead, tools must be listed in the <code translate="no" dir="ltr">tools</code> object of the template's frontmatter.</span></aside> <h3 id="function-calling">Function calling</h3> <p>See the complete guide for <a href="multi-turn-interactions#function-calling">function calling using server prompt templates</a>.</p> <h3 id="code-execution">Code execution</h3> <p>The <a href="../code-execution">code execution</a> tool enables the model to generate and run Python code.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 tools:
   - codeExecution
 ---
@@ -461,7 +461,7 @@ tools:
 Generate and run code for the calculation, and make sure you get all 50.
 </pre> <h3 id="url-context">URL context</h3> <p>The <a href="../url-context">URL context</a> tool lets you provide additional context to the model in the form of URLs. This example also shows how you might specify input validation for URLs if they're provided by the user.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 input:
   schema:
     url1:
@@ -480,7 +480,7 @@ tools:
 </pre> <h3 id="grounding-with-google-search">Grounding with <nobr>Google Search</nobr>
 </h3> <p>The <a href="../grounding-google-search">Grounding with <nobr>Google Search</nobr></a> tool connects the model to real-time, publicly-available web content.</p> <aside class="special"><strong>Important:</strong><span> If a response contains "<nobr>Google Search</nobr> suggestions" (the <code translate="no" dir="ltr">searchEntryPoint</code> field within the <code translate="no" dir="ltr">groundingMetadata</code> object), then that response is a "grounded result" so <strong>you're required to comply with the "Grounding with <nobr>Google Search</nobr>" usage requirements, which includes how you display the result</strong>. Learn how to <a href="../grounding-google-search#use-and-display-grounded-result">use and display a grounded result</a>.</span></aside> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 tools:
   - googleSearch
 ---
@@ -489,7 +489,7 @@ tools:
 </pre> <h3 id="grounding-with-google-maps">Grounding with <nobr>Google Maps</nobr>
 </h3> <p>The <a href="../grounding-google-maps">Grounding with <nobr>Google Maps</nobr></a> tool provides the model with geospatial data for location-aware functionality.</p> <aside class="special"><strong>Important:</strong><span> If a response contains a <code translate="no" dir="ltr">groundingMetadata</code> object (meaning the response is a <em><nobr>Google Maps</nobr> Grounded Result</em>), you're required to comply with the Grounding with <nobr>Google Maps</nobr> usage requirements, which includes how you display the result. Learn how to <a href="../grounding-google-maps#service-usage-requirements">meet service usage requirements</a>.</span></aside> <p>To use the <code translate="no" dir="ltr">googleMaps</code> tool, list it in the <code translate="no" dir="ltr">tools</code> object of the template's frontmatter. The example below shows some additional <em>optional</em> configurations:</p> <ul> <li><p>Allow <a href="#gemini-input-variables">input variables</a> from the client-side code, and perform <a href="#gemini-input-validation-and-schema">input validation and schema</a> of that input (in this example, a <code translate="no" dir="ltr">question</code>).</p></li> <li><p>Configure the <code translate="no" dir="ltr">googleMaps</code> tool by providing a location's coordinates and/or a language code in your client-side code using a <code translate="no" dir="ltr">TemplateToolConfig</code>.</p></li> </ul> <p>Below the example template, find an <a href="#grounding-with-google-maps-templatetoolconfig">expandable</a> that shows client-side code samples for working with these optional configurations.</p> <p><strong>Configuration (frontmatter)</strong></p> 
 <pre>---
-model: 'gemini-3.8-flash'
+model: 'gemini-4-hydrogen'
 tools:
   - googleMaps
 input:
