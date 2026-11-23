@@ -1,0 +1,99 @@
+<h1>Read real-time data with change streams</h1> <p> <aside class="beta"> <p> <strong> Preview </strong> </p> <p> This feature is subject to the "Pre-GA Offerings Terms" in the General Service Terms section of the <a href="https://firebase.google.com/terms/service-terms#1" track-type="commonIncludes">Service Specific Terms</a>. Pre-GA features are available "as is" and might have limited support. For more information, see the <a href="https://cloud.google.com/products/#product-launch-stages" track-type="commonIncludes">launch stage descriptions</a>. </p> </aside> </p>
+<p>Change Streams for Firestore with MongoDB compatibility let applications access real-time changes (inserts, updates, and deletes) made to a collection or to an entire database. A change stream orders updates by modification time.</p> <p>Change Streams are accessible through the MongoDB compatible APIs and traditional MongoDB Drivers. The Firestore with MongoDB compatibility implementation of Change Streams can handle any throughput of writes and reads through a unique implementation of automatic partitioning on writes and read parallelism. This lets you build high-throughput workloads. You can also improve migration and data synchronization infrastructure between Cloud Firestore and other storage solutions.</p> <p>In addition to compatibility with the MongoDB drivers, you can use Cloud Firestore to read Change Streams in parallel. This lets you build parallel, high-throughput read workloads. Each stream represents a well-distributed partition of results.</p> <p>Change Streams support the following features:</p> <ul> <li>Configurable change streams with database or collection scope.</li> <li>A retention duration for a change stream that's specified at creation. The default retention is 7 days and the minimum retention is 1 day. The retention must be a multiple of 1 day, up to a maximum of 7 days. The retention duration cannot be changed after creation. To change the retention period, you must drop and re-create the change stream.</li> <li>
+<code translate="no" dir="ltr">delete</code>, <code translate="no" dir="ltr">insert</code>, <code translate="no" dir="ltr">update</code>, and <code translate="no" dir="ltr">drop</code> change events that are observable using <code translate="no" dir="ltr">db.collection.watch()</code> and <code translate="no" dir="ltr">db.watch()</code>.</li> <li>
+<code translate="no" dir="ltr">updateDescription.updatedFields</code> contains update diffs.</li> <li>All <code translate="no" dir="ltr">fullDocument</code> and <code translate="no" dir="ltr">fullDocumentBeforeChange</code> options. <ul> <li>Looking up full document for updates.</li> <li>Pre-image of the document before it was replaced, updated, or deleted.</li> <li>Post-image of the document after it was replaced or updated.</li> <li>Pre and post images older than one hour require enablement of point-in-time recovery (PITR).</li> </ul>
+</li> <li>All resume options including <code translate="no" dir="ltr">resumeAfter</code> and <code translate="no" dir="ltr">startAfter</code>.</li> <li>When using <code translate="no" dir="ltr">watch()</code> to observe changes, you can chain aggregation stages like <code translate="no" dir="ltr">$addFields</code>, <code translate="no" dir="ltr">$match</code>, <code translate="no" dir="ltr">$project</code>, <code translate="no" dir="ltr">$replaceRoot</code>, <code translate="no" dir="ltr">$replaceWith</code>, <code translate="no" dir="ltr">$set</code>, and <code translate="no" dir="ltr">$unset</code>.</li> </ul> <h2 id="limits">Limits</h2> <p>A database can have a maximum of 400 change streams. Both active change streams and recently deleted change streams in an inactive state count toward this limit.</p> <p>When you delete a change stream, it stays in an inactive state for up to 6 minutes before it's cleared and stops counting toward the limit. If you reach the limit, creating a new change stream fails with an error that shows the counts of active and inactive change streams. To troubleshoot this issue, do one of the following:</p> <ul> <li>If inactive change streams are present, wait for the duration shown in the error message, up to 6 minutes after deletion, and then try again.</li> <li>If all 400 change streams are active, delete an unused change stream and wait up to 6 minutes before creating a new one.</li> </ul> <h2 id="configure-change">Configure Change Streams</h2> <p>To create, drop, or view existing Change Streams for a database, use the Google Cloud console.</p> <h3 id="roles_and_permissions">Roles and permissions</h3> <p>To create, delete, and list Change Streams, a principal requires the <code translate="no" dir="ltr">datastore.schemas.create</code>, <code translate="no" dir="ltr">datastore.schemas.delete</code>, and <code translate="no" dir="ltr">datastore.schemas.list</code> Identity and Access Management (IAM) permissions, respectively.</p> <p>The <strong>Datastore Index Admin</strong> (<code translate="no" dir="ltr">roles/datastore.indexAdmin</code>) role, for example, grants these permissions.</p> <h3 id="create">Create a change stream</h3> <p>Before you can open a corresponding change stream cursor, you must create a change stream. Automatic change stream enablement at collection or database creation is not supported.</p> <p>To create a change stream, use the Google Cloud console.</p> <ol> <li> <p>In the Google Cloud console, go to the <b>Databases</b> page.</p> <p><a href="https://console.cloud.google.com/firestore/databases" class="button button-primary" target="console" track-name="consoleLink" track-type="tutorial" track-metadata-position="body">Go to Databases</a></p> </li> <li> From the list, select a Firestore with MongoDB compatibility database. The <b>Firestore Studio</b> panel opens. </li> <li> In the <b>Explorer</b> panel, find the <b>Change streams</b> node, click <span class="material-icons" aria-hidden="true" translate="no">more_vert</span> <b>More actions</b>, and then select <b>Create change stream</b>. </li> <li> Enter a unique change stream name, scope, and retention period, and then click <b>Save</b> </li> </ol> <h3 id="view-details">View Change Streams</h3> <p>You can view details about Change Streams in the Google Cloud console.</p> <ol> <li> <p>In the Google Cloud console, go to the <b>Databases</b> page.</p> <p><a href="https://console.cloud.google.com/firestore/databases" class="button button-primary" target="console" track-name="consoleLink" track-type="tutorial" track-metadata-position="body">Go to Databases</a></p> </li> <li> From the list, select a Firestore with MongoDB compatibility database. The <b>Firestore Studio</b> panel opens. </li> <li> In the <b>Explorer</b> panel, find the <b>Change streams</b> node. </li> <li> To open or close the node, click <span class="material-icons" aria-hidden="true" translate="no">arrow_drop_down</span> <b>Toggle node</b>. </li> </ol> <h3 id="delete">Delete a change stream</h3> <p>To delete a change stream, use the Google Cloud console.</p> <ol> <li> <p>In the Google Cloud console, go to the <b>Databases</b> page.</p> <p><a href="https://console.cloud.google.com/firestore/databases" class="button button-primary" target="console" track-name="consoleLink" track-type="tutorial" track-metadata-position="body">Go to Databases</a></p> </li> <li> From the list, select a Firestore with MongoDB compatibility database. The <b>Firestore Studio</b> panel opens. </li> <li> In the <b>Explorer</b> panel, find the <b>Change streams</b> node. </li> <li> To open or close the node, click <span class="material-icons" aria-hidden="true" translate="no">arrow_drop_down</span> <b>Toggle node</b>. </li> <li> In the <b>Explorer</b>, locate the change stream that you want to delete. </li> <li> Click <span class="material-icons" aria-hidden="true" translate="no">more_vert</span> <b>More actions</b> and then select <b>Delete change stream</b>. </li> <li>In the dialog, enter the change stream name to confirm deletion, and then click <b>Delete</b>. </li> </ol> <h2 id="open-cursor">Open or resume a change stream cursor</h2> <p>The following examples demonstrate how to create, resume, and configure a change stream cursor.</p> <p>Before you create a change stream cursor, you must explicitly <a href="#create">create a change stream</a> for the database or collection.</p> <h3 id="create-cursor">Create a change stream cursor</h3> <p>To create a new change stream cursor, use the <code translate="no" dir="ltr">watch</code> method in the MongoDB drivers. To listen to all changes on a database, create a database-scoped change stream and call the <code translate="no" dir="ltr">watch</code> method on the <code translate="no" dir="ltr">db</code> object.</p> 
+<pre>let cursor = db.watch()</pre> <p>To create a cursor scoped to a collection, you must first create a change stream for that collection. Then, call the <code translate="no" dir="ltr">watch</code> method on the corresponding collection.</p> <aside class="note"><strong>Note:</strong><span> You can apply a post-filter on <code translate="no" dir="ltr">ns.coll</code> to a database level change stream to only match changes for a given collection. However, explicitly creating and reading Change Streams on the collection can be more cost efficient and performant.</span></aside> 
+<pre>let cursor = db.my_collection.watch()</pre> <p>Now that you created a change stream cursor, you can begin streaming. For example, if you insert a document and call <code translate="no" dir="ltr">tryNext</code> on the cursor, you see the change appear on the change stream.</p> 
+<pre>let doc = db.my_collection.insertOne({value: "hello world"})
+console.log(cursor.tryNext())</pre> <p>If you update and delete the document, then you see those changes appear on the change stream:</p> 
+<pre>db.my_collection.updateOne({"_id": doc.insertedId}, {$set: {value: "hello world!"}})
+db.my_collection.deleteOne({"_id": doc.insertedId}})
+
+// Prints the update event
+console.log(cursor.tryNext())
+
+// Prints the delete event
+console.log(cursor.tryNext())</pre> <h3 id="resume">Resume a change stream</h3> <p>To resume a change stream, use the <code translate="no" dir="ltr">resumeAfter</code> or <code translate="no" dir="ltr">startAfter</code> options. To determine where in the change log to resume from <code translate="no" dir="ltr">resumeAfter</code> and <code translate="no" dir="ltr">startAfter</code>, use a resume token.</p> 
+<pre>// Create a cursor and add one event to the change stream.
+let cursor = db.my_collection.watch();
+db.my_collection.insertOne({value: "hello world"});
+let event = cursor.tryNext();
+
+// Get the resume token from the event.
+let resumeToken = event._id;
+
+// Add a new event to the change stream.
+db.my_collection.insertOne({value: "foobar"});
+
+// Create a new cursor by using the resume token as a starting point.
+let newCursor = db.my_collection.watch({resumeAfter: resumeToken})
+
+// Log the change event containing the "foobar" value.
+console.log(newCursor.tryNext())</pre> <p>To use <code translate="no" dir="ltr">startAfter</code>:</p> 
+<pre>// Start after the resume token.
+let startAfterCursor = db.my_collection.watch({startAfter: resumeToken})</pre> <h3 id="include-images">Include pre and post images in updates and delete</h3> <p>If required, you can include pre and post images of documents in update and delete change events. Image availability is subject to the <a href="pitr-mongodb#pitr_window">point-in-time recovery (PITR) window</a>, and to read document images older than one hour, you must enable PITR.</p> <p>Change Streams take advantage of the PITR window to provide a view of the document before and after the given change event. By default, update events contain an <code translate="no" dir="ltr">updateDescription</code> field which is the delta of the fields modified by the update operation.</p> <p>To include the pre and post images in a change event, you must specify <code translate="no" dir="ltr">fullDocumentBeforeChange</code> and <code translate="no" dir="ltr">fullDocument</code> options in the change stream query.</p> 
+<pre>let cursor = db.my_collection.watch({
+  "fullDocument": "required",
+  "fullDocumentBeforeChange": "required"
+})</pre> <p>If the query attempts to read a document outside of the PITR retention window or if PITR isn't enabled, then the <code translate="no" dir="ltr">required</code> value throws a server-side error message.</p> <p>As an alternative to throwing an error, you can use the <code translate="no" dir="ltr">whenAvailable</code> value to return a <code translate="no" dir="ltr">null</code> value if the images are no longer available.</p> 
+<pre>let cursor = db.my_collection.watch({
+  "fullDocument": "whenAvailable",
+  "fullDocumentBeforeChange": "whenAvailable"
+})</pre> <h3 id="include-current-image">Include the current image in updates</h3> <p>By default, update events contain an <code translate="no" dir="ltr">updateDescription</code> field which is the delta of the fields modified by the update operation. To instead lookup the most current version of the entire document, use the <code translate="no" dir="ltr">updateLookup</code> value in the <code translate="no" dir="ltr">fullDocument</code> option.</p> <p>This feature does not require PITR and performs a lookup for the document.</p> 
+<pre>let cursor = db.my_collection.watch({
+  "fullDocument": "updateLookup",
+})</pre> <h2 id="parallel-reads">Parallel Reads</h2> <p>To increase throughput, you can use the <code translate="no" dir="ltr">firestoreWorkerConfig</code> option to split a change stream query across multiple workers. Each worker is responsible for serving the changes for a distinct set of documents. You must create a parallel cursor through a <code translate="no" dir="ltr">runCommand</code> or <code translate="no" dir="ltr">aggregate</code> query.</p> <p>For example, you can distribute a change stream across 3 workers like so:</p> 
+<pre>let cursor1 = db.my_collection.aggregate([{
+    "$changeStream": {
+        "firestoreWorkerConfig": {numWorkers: 3, workerId: 0 }}
+  }]);
+
+let cursor2 = db.my_collection.aggregate([{
+    "$changeStream": {
+        "firestoreWorkerConfig": {numWorkers: 3, workerId: 1 }}
+  }]);
+
+let cursor3 = db.my_collection.aggregate([{
+    "$changeStream": {
+        "firestoreWorkerConfig": {numWorkers: 3, workerId: 2 }}
+  }]);</pre> <h2 id="backups">Change Streams and backups</h2> <p>Neither the change stream configuration nor the change stream data is available in backup restore operations. If you restore a database with Change Streams, you must recreate those changes streams in the destination database to open cursors to that database.</p> <h2 id="billing">Billing</h2> <ul> <li>Change Streams incur read units and storage costs. See <a href="https://cloud.google.com/firestore/enterprise/pricing#change-streams">change stream pricing</a>.</li> <li>To <a href="#include-images">include pre and post images older than 1hr at the read request time</a>, you must enable PITR which incurs <a href="https://cloud.google.com/firestore/enterprise/pricing#pitr-data">PITR costs</a>.</li> </ul> <h2 id="behaviour_differences">Behaviour differences</h2> <p>The following section describes differences in Change Streams between Firestore with MongoDB compatibility and MongoDB.</p> <h3 id="updatedescription"><code translate="no" dir="ltr">updateDescription</code></h3> <p><code translate="no" dir="ltr">updateDescription</code> is a document in an <code translate="no" dir="ltr">update</code> event that describes the fields that were updated or removed by the update operation. In Cloud Firestore, the notable differences are that:</p> <ul> <li>In <code translate="no" dir="ltr">updateDescription</code>, the fields <code translate="no" dir="ltr">truncatedArrays</code> and <code translate="no" dir="ltr">disambiguatedPaths</code> are not populated.</li> <li>
+<code translate="no" dir="ltr">updateDescription.updatedFields</code> represent a canonical diff between the pre and post images of a document before and after a mutation is applied.</li> </ul> <p>Consider the following initial state of a document:</p> 
+<pre>db.my_collection.insertOne({
+  _id: 1,
+  root: {
+    array: [{a: 1}, {b: 2}, {c: 3}]
+  }
+})</pre> <h4 id="scenario_1_mutate_only_the_first_element_of_the_array">Scenario 1: mutate only the first element of the array.</h4> <p>In this scenario, Cloud Firestore behavior matches MongoDB.</p> 
+<pre>db.my_collection.updateOne(
+  {_id: 1},
+  {'$set': {"root.array.0.a": 100}}
+)
+
+{
+  updatedFields: {"root.array.0.a": 100},
+  removedFields: []
+}</pre> <h4 id="scenario_2_overwrite_with_a_whole_array">Scenario 2: overwrite with a whole array</h4> <p>In this scenario, the operation updates only the first array field but overwrites the whole array.</p> <p>The Cloud Firestore update diff does not differentiate between these two scenarios and returns the same <code translate="no" dir="ltr">updateDescription.updatedFields</code> for both:</p> 
+<pre>db.my_collection.updateOne(
+  {_id: 1},
+  {'$set': {"root.array": [{a: 100}, {b: 2}, {c: 3}]}}
+)
+
+// In other implementations, updatedFields reflects the mutation itself
+{
+  updatedFields: {
+    "root.array": [{a: 100}, {b: 2}, {c: 3}]
+  },
+  removedFields: []
+}
+
+// Firestore updatedFields is the diff between the before and after versions of the document
+{
+  updatedFields: {"root.array.0.a": 100},
+  removedFields: []
+}</pre> <h2 id="whats_next">What's next</h2> <ul> <li><a href="https://firebase.google.com/firestore/mongodb-compatibility/docs/understand-reads-writes-scale">Understand reads and writes at scale</a></li> <li><a href="https://firebase.google.com/firestore/mongodb-compatibility/docs/optimize-query-performance">Optimize query execution</a></li> </ul><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/firestore/enterprise/change-streams" class="_attribution-link">https://firebase.google.com/docs/firestore/enterprise/change-streams</a>
+  </p>
+</div>
