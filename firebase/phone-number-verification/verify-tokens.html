@@ -1,4 +1,42 @@
-<h1>Verify Firebase PNV tokens</h1> <p>When the Firebase PNV library successfully verifies the phone number of a device, it returns the verified phone number and a signed token containing it. If you use the verified phone number outside the app client, you should pass around the token instead of the phone number itself so you can verify its integrity when you use it. To verify the token, you can use any JWT verification library. Use the library to verify all of the following:</p> <ul> <li><p>The <code translate="no" dir="ltr">typ</code> header is set to <code translate="no" dir="ltr">JWT</code>.</p></li> <li>
+<h1>Verify Firebase PNV tokens</h1> <p>When the Firebase PNV library successfully verifies the phone number of a device, it returns the verified phone number and a signed token containing it. If you use the verified phone number outside the app client, you should pass around the token instead of the phone number itself so you can verify its integrity when you use it.</p> <p>You can verify Firebase PNV tokens on your backend using either the <a href="#verify-admin-sdk">Firebase Admin SDK</a> or a <a href="#verify-jwt-library">third-party JWT verification library</a>.</p> <h2 id="verify-admin-sdk">Verify tokens using the Firebase Admin SDK</h2> <p>The Firebase Admin Node.js SDK provides a built-in <a href="https://firebase.google.com/docs/reference/admin/node/firebase-admin.phone-number-verification.phonenumberverification"><code translate="no" dir="ltr">PhoneNumberVerification</code></a> service that verifies the token's signature, expiration, issuer, and audience claims against your Firebase project.</p> <p>Tokens that your app gets while it's in <a href="android/get-started#test-token">test mode</a> contain the claim <code translate="no" dir="ltr">"test_number": true</code> and are signed with the same keys as production tokens. By default, <a href="https://firebase.google.com/docs/reference/admin/node/firebase-admin.phone-number-verification.phonenumberverification#phonenumberverificationverifytoken"><code translate="no" dir="ltr">verifyToken()</code></a> rejects test-mode tokens with a <code translate="no" dir="ltr">phone-number-verification/test-token-rejected</code> error (<code translate="no" dir="ltr">PhoneNumberVerificationErrorCode.TEST_TOKEN_REJECTED</code>). To accept test tokens during development and testing, pass <a href="https://firebase.google.com/docs/reference/admin/node/firebase-admin.phone-number-verification.phonenumberverificationtokenoptions"><code translate="no" dir="ltr">{ acceptTestTokens: true }</code></a>. The returned <a href="https://firebase.google.com/docs/reference/admin/node/firebase-admin.phone-number-verification.phonenumberverificationtoken"><code translate="no" dir="ltr">PhoneNumberVerificationToken</code></a> also includes <code translate="no" dir="ltr">testNumber</code> (<code translate="no" dir="ltr">boolean</code>) indicating whether the token was issued in test mode.</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+
+<pre data-language="javascript">import express from "express";
+import { initializeApp } from "firebase-admin/app";
+import { getPhoneNumberVerification } from "firebase-admin/phone-number-verification";
+
+initializeApp();
+
+// Set to true only during development and testing to accept test-mode tokens.
+// When false or omitted, verifyToken() rejects test tokens by default.
+const ACCEPT_TEST_TOKENS = false;
+
+const app = express();
+app.use(express.text());
+
+app.post('/verifiedPhoneNumber', async (req, res) =&gt; {
+    if (!req.body) return res.sendStatus(400);
+    // Get the token from the body of the request.
+    const fpnvToken = req.body;
+    try {
+        const verifiedToken = await getPhoneNumberVerification().verifyToken(
+            fpnvToken,
+            { acceptTestTokens: ACCEPT_TEST_TOKENS },
+        );
+
+        // If verification succeeds, phoneNumber (and sub) contains the
+        // verified phone number.
+        const verifiedPhoneNumber = verifiedToken.phoneNumber;
+        // (Do something with it...)
+
+        return res.sendStatus(200);
+    } catch {
+        // Reject invalid, expired, or unexpected test tokens.
+        return res.sendStatus(400);
+    }
+});
+
+app.listen(3000);
+</pre></section> </div> <h2 id="verify-jwt-library">Verify tokens using a third-party JWT library</h2> <p>If your backend is in a language not yet supported by the Firebase Admin SDK for Firebase PNV, you can use any standard JWT verification library. Use the library to verify all of the following:</p> <ul> <li><p>The <code translate="no" dir="ltr">typ</code> header is set to <code translate="no" dir="ltr">JWT</code>.</p></li> <li>
 <p>The token is signed using one of the keys published at the Firebase PNV JWKS endpoint with <code translate="no" dir="ltr">ES256</code> algorithm:</p> 
 <pre>https://fpnv.googleapis.com/v1beta/jwks
 </pre>
@@ -13,7 +51,9 @@
   https://fpnv.googleapis.com/projects/FIREBASE_PROJECT_ID,
 ]
 </pre>
-</li> <li><p>The token has not expired.</p></li> </ul> <h3 id="example">Example</h3> <p>As a brief example, the following Express.js app receives an Firebase PNV token from an HTTP <code translate="no" dir="ltr">POST</code> request and uses a JWT verification library to check the signature and claims of the token:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+</li> <li><p>The token has not expired.</p></li> <li>
+<p>In production endpoints, check and reject tokens that contain the claim <code translate="no" dir="ltr">"test_number": true</code>, which are contained in tokens that your app gets while it's in <a href="android/get-started#test-token">test mode</a>. These tokens are signed with the same keys as production tokens, so your backend must check the claim itself, and not only the signature.</p> <p>Accept test tokens only from test endpoints.</p>
+</li> </ul> <h3 id="example">Example</h3> <p>As a brief example, the following Express.js app receives an Firebase PNV token from an HTTP <code translate="no" dir="ltr">POST</code> request and uses a JWT verification library to check the signature and claims of the token:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">import express from "express";
 import { JwtVerifier } from "aws-jwt-verify";
@@ -35,7 +75,12 @@ const jwksUri = "https://fpnv.googleapis.com/v1beta/jwks";
 // - The token has not yet expired (default behavior)
 const fpnvVerifier = JwtVerifier.create({ issuer, audience, jwksUri });
 
+// Tokens issued while your app is in test mode contain the claim
+// "test_number": true. Accept them only from test endpoints.
+const ACCEPT_TEST_TOKENS = false;
+
 const app = express();
+app.use(express.text());
 
 app.post('/verifiedPhoneNumber', async (req, res) =&gt; {
     if (!req.body) return res.sendStatus(400);
@@ -43,8 +88,13 @@ app.post('/verifiedPhoneNumber', async (req, res) =&gt; {
     const fpnvToken = req.body;
     try {
         // Attempt to verify the token using the verifier configured
-        previously.
+        // previously.
         const verifiedPayload = await fpnvVerifier.verify(fpnvToken);
+
+        // Reject test-mode tokens in production endpoints.
+        if (verifiedPayload.test_number === true &amp;&amp; ACCEPT_TEST_TOKENS !== true) {
+            return res.sendStatus(400);
+        }
 
         // If verification succeeds, the subject claim of the token contains the
         // verified phone number. You can use this value however it's needed by

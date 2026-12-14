@@ -1,53 +1,44 @@
-<h1>Authenticate with Firebase on Android using Firebase Phone Number Verification</h1> <p>Firebase Authentication can't directly accept a Firebase PNV token for sign-in; however, you can enable users to sign in with Firebase PNV by using Firebase Authentication's custom authentication feature.</p> <h2 id="token-exchange">Create a token exchange endpoint</h2> <p>The key step in implementing a custom authentication solution in Firebase is to create an endpoint that can receive a Firebase PNV token, validate it, and then issue a Firebase custom authentication token. Your application can then use this custom token to sign in the user.</p> <p>This endpoint can be hosted on any platform, but in the following example, the endpoint is hosted using Cloud Functions for Firebase:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+<h1>Authenticate with Firebase on Android using Firebase Phone Number Verification</h1> <p>Firebase Authentication can't directly accept a Firebase PNV token for sign-in; however, you can enable users to sign in with Firebase PNV by using Firebase Authentication's custom authentication feature.</p> <h2 id="token-exchange">Create a token exchange endpoint</h2> <p>The key step in implementing a custom authentication solution in Firebase is to create an endpoint that can receive a Firebase PNV token, validate it, and then issue a Firebase custom authentication token. Your application can then use this custom token to sign in the user.</p> <p>This endpoint can be hosted on any platform, but in the following example, the endpoint is hosted using Cloud Functions for Firebase and verifies the token with the <a href="https://firebase.google.com/docs/reference/admin/node/firebase-admin.phone-number-verification">Firebase Admin SDK</a> (if your backend isn't using Node.js, you can also verify the token using any <a href="../verify-tokens#verify-jwt-library">standard JWT verification library</a>):</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
-<pre data-language="javascript">import { JwtVerifier } from "aws-jwt-verify";
-import { getApp } from "firebase-admin/app";
+<pre data-language="javascript">import { initializeApp } from "firebase-admin/app";
 import { getAuth, UserRecord } from "firebase-admin/auth";
+import { getPhoneNumberVerification } from "firebase-admin/phone-number-verification";
 import { onRequest } from "firebase-functions/https";
 
 // Because we're deploying to Cloud Functions for Firebase, admin credentials
 // are automatically available.
-const app = getApp();
+const app = initializeApp();
 const authAdmin = getAuth(app);
+const fpnvAdmin = getPhoneNumberVerification(app);
 
-// Find your Firebase project number in the Firebase console.
-const FIREBASE_PROJECT_NUMBER = "123456789";
-
-// The issuer and audience claims of the FPNV token are specific to your
-// project.
-const issuer = `https://fpnv.googleapis.com/projects/${FIREBASE_PROJECT_NUMBER}`;
-const audience = `https://fpnv.googleapis.com/projects/${FIREBASE_PROJECT_NUMBER}`;
-
-// The JWKS URL contains the current public signing keys for FPNV tokens.
-const jwksUri = "https://fpnv.googleapis.com/v1beta/jwks";
-
-// Configure a JWT verifier to check the following:
-// - The token is signed by Google
-// - The issuer and audience claims match your project
-// - The token has not yet expired (default begavior)
-const fpnvVerifier = JwtVerifier.create({ issuer, audience, jwksUri });
+// Set to true only during development and testing to accept test-mode tokens.
+// When false or omitted, verifyToken() rejects test tokens by default.
+const ACCEPT_TEST_TOKENS = false;
 
 // This Cloud Function is your token exchange endpoint. You pass the endpoint an
 // FPNV token, and the Cloud Function verifies it and exchanges it for a
 // Firebase Auth token corresponding to the same user.
 export const signInWithFpnv = onRequest(async (req, res) =&gt; {
     // Get the FPNV token from the request body.
-    const fpnvToken = req.body?;
+    const fpnvToken = req.body;
     if (!fpnvToken) {
         res.sendStatus(400);
         return;
     }
 
-    let verifiedPhoneNumber;
+    let verifiedPhoneNumber: string;
     try {
-        // Attempt to verify the token using the verifier configured above.
-        const verifiedPayload = await fpnvVerifier.verify(fpnvToken);
+        // Verify the token using the Firebase Admin SDK. Test-mode tokens
+        // are rejected by default unless acceptTestTokens is true.
+        const verifiedToken = await fpnvAdmin.verifyToken(fpnvToken, {
+            acceptTestTokens: ACCEPT_TEST_TOKENS,
+        });
 
-        // If verification succeeds, the subject claim of the token contains the
+        // If verification succeeds, phoneNumber (and sub) contains the
         // verified phone number.
-        verifiedPhoneNumber = verifiedPayload.sub;
+        verifiedPhoneNumber = verifiedToken.phoneNumber;
     } catch {
-        // If verification fails, reject the token.
+        // If verification fails (including rejected test tokens), reject the token.
         res.sendStatus(403);
         return;
     }

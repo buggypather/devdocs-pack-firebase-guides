@@ -1,0 +1,453 @@
+<h1>Migrate from Registration Tokens to Firebase Installation IDs (FIDs)</h1>     <p>Firebase Cloud Messaging is transitioning from <strong>FCM registration tokens</strong> to <a href="../../projects/manage-installations"><strong>Firebase Installation IDs (FIDs)</strong></a> as the primary identifier for targeting individual app instances. All token related APIs are <strong>deprecated</strong> across all platforms. Follow this guide to migrate your client apps and backend servers to the new FID based APIs.</p> <h2 id="new-features">What's new</h2> <p>The transition from registration tokens to Firebase Installation IDs (FIDs) introduces the following changes:</p> <ul> <li>
+<strong>FIDs replace FCM registration tokens as messaging targets:</strong> Instead of FCM generating a separate registration token, FCM supports registering the app instance's <a href="../../projects/manage-installations">Firebase Installation ID (FID)</a>, managed by <a href="../../projects/manage-installations">Firebase Installations</a>, as the messaging target. On your backend, send requests use <code translate="no" dir="ltr">fid</code> and <code translate="no" dir="ltr">fids</code> instead of <code translate="no" dir="ltr">token</code> and <code translate="no" dir="ltr">tokens</code>.</li> <li>
+<strong>One FID and one project per app instance:</strong> A physical app instance can register at most <strong>one FID under one Firebase project</strong> with FCM. Client apps can no longer generate separate FCM tokens for multiple sender projects. If an app instance needs to receive messages from additional sender projects, the primary project that owns the registered FID must authorize those projects using <a href="../send/v1-api#authorize-cross-project">project-level IAM authorization</a>.</li> <li>
+<strong>Registration callback implementation is required:</strong> With the new APIs, <code translate="no" dir="ltr">register()</code> only triggers registration and <strong>doesn't</strong> return the FID. Your app <strong>must</strong> implement the registration callback (<code translate="no" dir="ltr">onRegistered</code> or platform equivalent) on every platform to receive the FID.</li> </ul> <table> <thead> <tr> <th style="text-align: left">Feature</th> <th style="text-align: left">Legacy (Deprecated)</th> <th style="text-align: left">New (Recommended)</th> </tr> </thead> <tbody> <tr> <td style="text-align: left"><strong>Target identifier</strong></td> <td style="text-align: left">FCM registration token</td> <td style="text-align: left">Firebase Installation ID (FID)</td> </tr> <tr> <td style="text-align: left"><strong>Client registration</strong></td> <td style="text-align: left">
+<code translate="no" dir="ltr">getToken</code> (returns token) and token update callback (<code translate="no" dir="ltr">onNewToken</code> or equivalent)</td> <td style="text-align: left">
+<code translate="no" dir="ltr">register</code> (doesn't return an FID) and required registration callback (<code translate="no" dir="ltr">onRegistered</code> or equivalent)</td> </tr> <tr> <td style="text-align: left"><strong>Client unregistration</strong></td> <td style="text-align: left"><code translate="no" dir="ltr">deleteToken</code></td> <td style="text-align: left">
+<code translate="no" dir="ltr">unregister</code> and optional unregistration callback (<code translate="no" dir="ltr">onUnregistered</code> or equivalent)</td> </tr> <tr> <td style="text-align: left"><strong>Target rotation</strong></td> <td style="text-align: left">
+<code translate="no" dir="ltr">deleteToken</code> followed by <code translate="no" dir="ltr">getToken</code> generates a new token</td> <td style="text-align: left">
+<code translate="no" dir="ltr">unregister</code> followed by <code translate="no" dir="ltr">register</code> reuses the same FID unless the FID changed; call the <a href="../../projects/manage-installations#delete-fid">Firebase Installations delete API</a> to rotate the FID</td> </tr> <tr> <td style="text-align: left"><strong>Backend send target</strong></td> <td style="text-align: left">
+<code translate="no" dir="ltr">token</code> / <code translate="no" dir="ltr">tokens</code>
+</td> <td style="text-align: left">
+<code translate="no" dir="ltr">fid</code> / <code translate="no" dir="ltr">fids</code>
+</td> </tr> <tr> <td style="text-align: left"><strong>Multi-sender model</strong></td> <td style="text-align: left">Separate token per sender project on the client</td> <td style="text-align: left">Single primary project FID per app instance + <a href="../send/v1-api#authorize-cross-project">cross-project IAM authorization</a>
+</td> </tr> </tbody> </table> <h2 id="prerequisites">Prerequisites: Minimum SDK versions</h2> <p>Make sure your client apps and backend servers use at least the following minimum SDK versions:</p> <ul> <li>
+<strong>Firebase Android SDK (<code translate="no" dir="ltr">firebase-messaging</code>):</strong> <a href="https://firebase.google.com/support/release-notes/android#messaging_v25-1-2"><code translate="no" dir="ltr">25.1.2</code></a> or later (recommended; minimum <a href="https://firebase.google.com/support/release-notes/android#messaging_v25-1-0"><code translate="no" dir="ltr">25.1.0</code></a>)</li> <li>
+<strong>Firebase Apple SDK (<code translate="no" dir="ltr">FirebaseMessaging</code>):</strong> <a href="https://firebase.google.com/support/release-notes/ios#messaging_v12_19_0"><code translate="no" dir="ltr">12.19.0</code></a> or later (recommended; minimum <a href="https://firebase.google.com/support/release-notes/ios#messaging_v12-16-0"><code translate="no" dir="ltr">12.16.0</code></a>)</li> <li>
+<strong>Firebase Web JS SDK (<code translate="no" dir="ltr">firebase/messaging</code>):</strong> <a href="https://firebase.google.com/support/release-notes/js#12.14.0"><code translate="no" dir="ltr">12.14.0</code></a> or later</li> <li>
+<strong>Firebase Unity SDK:</strong> <a href="https://firebase.google.com/support/release-notes/unity#13.16.0"><code translate="no" dir="ltr">13.16.0</code></a> or later</li> <li>
+<strong>Firebase C++ SDK:</strong> <a href="https://firebase.google.com/support/release-notes/cpp-relnotes#13.12.0"><code translate="no" dir="ltr">13.12.0</code></a> or later</li> <li>
+<strong>Firebase Flutter SDK (<code translate="no" dir="ltr">firebase_messaging</code>):</strong> <a href="https://firebase.google.com/support/release-notes/flutter#bom-v5-0-0_messaging"><code translate="no" dir="ltr">17.0.0</code></a> or later (Flutter BoM <code translate="no" dir="ltr">5.0.0</code> or later)</li> <li>
+<strong>Firebase Admin SDK:</strong> <ul> <li>
+<strong>Node.js:</strong> <a href="https://firebase.google.com/support/release-notes/admin/node#14.1.0"><code translate="no" dir="ltr">14.1.0</code></a> or later</li> <li>
+<strong>Java:</strong> <a href="https://firebase.google.com/support/release-notes/admin/java#9.10.0"><code translate="no" dir="ltr">9.10.0</code></a> or later</li> <li>
+<strong>Python:</strong> <a href="https://firebase.google.com/support/release-notes/admin/python#7.5.0"><code translate="no" dir="ltr">7.5.0</code></a> or later</li> <li>
+<strong>Go:</strong> <a href="https://firebase.google.com/support/release-notes/admin/go#4.21.0"><code translate="no" dir="ltr">4.21.0</code></a> or later</li> <li>
+<strong>.NET (C#):</strong> <a href="https://firebase.google.com/support/release-notes/admin/dotnet#3.6.0"><code translate="no" dir="ltr">3.6.0</code></a> or later</li> </ul>
+</li> </ul> <h2 id="enable-fid-messaging">Step 1: Enable FID based registration and implement the callback</h2> <p>With FID based registration, implementing the registration callback is <strong>required</strong> across all platforms. This is the only recommended way to obtain the app instance's FID for messaging and sync it to your app server.</p> <ul> <li>When auto-initialization is enabled, the SDK automatically registers the app instance on startup and invokes your registration callback during routine syncs as well as whenever a new FID is registered or rotated. Auto-initialization is enabled by default on Android, Apple platforms, Flutter on Android and Apple, Unity, and C++.</li> <li>If you call <code translate="no" dir="ltr">register()</code> manually (for example, when auto-initialization is disabled or after the user grants notification permissions), <code translate="no" dir="ltr">register()</code> <strong>doesn't</strong> return the FID directly. Instead, it triggers registration and delivers the FID asynchronously to your registration callback.</li> </ul> <aside class="special"><strong>Important:</strong><span> <strong>Don't skip uploading the FID even if it was previously uploaded.</strong> Your registration callback can be invoked repeatedly with the same FID during routine syncs or subsequent <code translate="no" dir="ltr">register()</code> calls. Permanently skipping uploads based on a locally cached FID can cause your backend to lose the FID if a prior upload failed or an inactive record was removed. If you have to reduce duplicate uploads, use a <strong>timestamp-based cache</strong> on the client to re-upload the FID periodically (for example, once a week). Updating the registration timestamp on your backend helps you track active installations and proactively purge stale FIDs so you don't waste send quota on <code translate="no" dir="ltr">404</code> (<code translate="no" dir="ltr">UNREGISTERED</code>) errors. For more details, see <a href="../manage-tokens#ensuring-registration-freshness">Best practices for FCM registration management</a>.</span></aside> <p>Update your client registration configuration and callbacks for your platform:</p> <div> <section><p class="_code-tab"><strong>Kotlin (Android)</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">firebase_messaging_installation_id_enabled</code> (<code translate="no" dir="ltr">true</code>) to your <code translate="no" dir="ltr">AndroidManifest.xml</code>.</li> <li>Implement <a href="https://firebase.google.com/docs/reference/kotlin/com/google/firebase/messaging/FirebaseMessagingService#onRegistered(java.lang.String)"><code translate="no" dir="ltr">onRegistered</code></a> in your <code translate="no" dir="ltr">FirebaseMessagingService</code> to replace <code translate="no" dir="ltr">onNewToken</code>.</li> <li>If your app calls <code translate="no" dir="ltr">getToken()</code> manually, replace it with <a href="https://firebase.google.com/docs/reference/kotlin/com/google/firebase/messaging/FirebaseMessaging#register()"><code translate="no" dir="ltr">register()</code></a>.</li> </ol> <p>For full setup instructions and code examples, see <a href="../android/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../android/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>Java (Android)</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">firebase_messaging_installation_id_enabled</code> (<code translate="no" dir="ltr">true</code>) to your <code translate="no" dir="ltr">AndroidManifest.xml</code>.</li> <li>Implement <a href="https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/FirebaseMessagingService#onRegistered(java.lang.String)"><code translate="no" dir="ltr">onRegistered</code></a> in your <code translate="no" dir="ltr">FirebaseMessagingService</code> to replace <code translate="no" dir="ltr">onNewToken</code>.</li> <li>If your app calls <code translate="no" dir="ltr">getToken()</code> manually, replace it with <a href="https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/FirebaseMessaging#register()"><code translate="no" dir="ltr">register()</code></a>.</li> </ol> <p>For full setup instructions and code examples, see <a href="../android/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../android/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>Swift</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">FirebaseMessagingInstallationIdEnabled</code> (<code translate="no" dir="ltr">YES</code>) to your <code translate="no" dir="ltr">Info.plist</code> (not <code translate="no" dir="ltr">GoogleService-Info.plist</code>).</li> <li>Implement <a href="https://firebase.google.com/docs/reference/swift/firebasemessaging/api/reference/Protocols/MessagingDelegate#messaging_:didreceiveregistration:"><code translate="no" dir="ltr">messaging(_:didReceiveRegistration:)</code></a> in your <code translate="no" dir="ltr">MessagingDelegate</code> to replace <code translate="no" dir="ltr">messaging(_:didReceiveRegistrationToken:)</code>.</li> <li>If your app calls <code translate="no" dir="ltr">Messaging.messaging().token</code> manually, replace it with <a href="https://firebase.google.com/docs/reference/swift/firebasemessaging/api/reference/Classes/Messaging#register"><code translate="no" dir="ltr">Messaging.messaging().register</code></a>.</li> </ol> <p>For full setup instructions and code examples (including mapping your APNs token when method swizzling is disabled), see <a href="../ios/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../ios/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto-initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>Objective-C</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">FirebaseMessagingInstallationIdEnabled</code> (<code translate="no" dir="ltr">YES</code>) to your <code translate="no" dir="ltr">Info.plist</code> (not <code translate="no" dir="ltr">GoogleService-Info.plist</code>).</li> <li>Implement <code translate="no" dir="ltr">messaging:didReceiveRegistration:</code> in your <code translate="no" dir="ltr">FIRMessagingDelegate</code> to replace <code translate="no" dir="ltr">messaging:didReceiveRegistrationToken:</code>.</li> <li>If your app calls <code translate="no" dir="ltr">tokenWithCompletion:</code> manually, replace it with <code translate="no" dir="ltr">registerWithCompletion:</code>.</li> </ol> <p>For full setup instructions and code examples (including mapping your APNs token when method swizzling is disabled), see <a href="../ios/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../ios/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto-initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>Web (modular API)</strong></p>
+<p>Register an <a href="https://firebase.google.com/docs/reference/js/messaging#onregistered_f8a466e"><code translate="no" dir="ltr">onRegistered</code></a> listener and replace <code translate="no" dir="ltr">getToken()</code> with <a href="https://firebase.google.com/docs/reference/js/messaging#register_795bb8a"><code translate="no" dir="ltr">register()</code></a>. <strong>Don't</strong> call both the FID APIs and <code translate="no" dir="ltr">getToken()</code> in the same application.</p> <p>For full setup instructions and code examples, see <a href="../web/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a>.</p></section> <section><p class="_code-tab"><strong>Unity</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">firebase_messaging_installation_id_enabled</code> (<code translate="no" dir="ltr">true</code>) to your Android <code translate="no" dir="ltr">AndroidManifest.xml</code> and <code translate="no" dir="ltr">FirebaseMessagingInstallationIdEnabled</code> (<code translate="no" dir="ltr">YES</code>) to your iOS <code translate="no" dir="ltr">Info.plist</code>.</li> <li>Replace <code translate="no" dir="ltr">TokenReceived</code> with <code translate="no" dir="ltr">RegistrationReceived</code>, replace any manual <code translate="no" dir="ltr">GetTokenAsync()</code> calls with <code translate="no" dir="ltr">RegisterAsync()</code>, and (if configured in code) replace <code translate="no" dir="ltr">FirebaseMessaging.TokenRegistrationOnInitEnabled</code> with <code translate="no" dir="ltr">FirebaseMessaging.RegistrationOnInitEnabled</code>.</li> </ol> <p>For full setup instructions and code examples, see <a href="../unity/get-started#enable-fid-registration">Enable registration using Firebase Installation ID</a> and <a href="../unity/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>C++</strong></p>
+<ol> <li>Add <code translate="no" dir="ltr">firebase_messaging_installation_id_enabled</code> (<code translate="no" dir="ltr">true</code>) to your Android <code translate="no" dir="ltr">AndroidManifest.xml</code> and <code translate="no" dir="ltr">FirebaseMessagingInstallationIdEnabled</code> (<code translate="no" dir="ltr">YES</code>) to your iOS <code translate="no" dir="ltr">Info.plist</code>.</li> <li>Override <code translate="no" dir="ltr">OnRegistrationReceived</code> instead of <code translate="no" dir="ltr">OnTokenReceived</code> in your <code translate="no" dir="ltr">firebase::messaging::Listener</code> subclass, replace any manual <code translate="no" dir="ltr">GetToken()</code> calls with <code translate="no" dir="ltr">Register()</code>, and (if configured in code) replace <code translate="no" dir="ltr">SetTokenRegistrationOnInitEnabled()</code> with <code translate="no" dir="ltr">SetRegistrationOnInitEnabled()</code>.</li> </ol> <p>For full setup instructions and code examples, see <a href="../cpp/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../cpp/get-started#manually-register-when-auto-initialization-is-disabled">Manually register when auto initialization is disabled</a>.</p></section> <section><p class="_code-tab"><strong>Flutter</strong></p>
+<ol> <li>On Android and Apple targets, add <code translate="no" dir="ltr">firebase_messaging_installation_id_enabled</code> (<code translate="no" dir="ltr">true</code>) to your <code translate="no" dir="ltr">AndroidManifest.xml</code> and <code translate="no" dir="ltr">FirebaseMessagingInstallationIdEnabled</code> (<code translate="no" dir="ltr">YES</code>) to your <code translate="no" dir="ltr">Info.plist</code>.</li> <li>Listen to <code translate="no" dir="ltr">FirebaseMessaging.instance.onRegistered</code> instead of <code translate="no" dir="ltr">onTokenRefresh</code>, and replace any manual <code translate="no" dir="ltr">getToken()</code> calls with <code translate="no" dir="ltr">register()</code>.</li> </ol> <p>For full setup instructions and code examples (including Web <code translate="no" dir="ltr">vapidKey</code> options and disabling auto-initialization), see <a href="../flutter/get-started#access-firebase-installation-id">Access the Firebase Installation ID</a> and <a href="../flutter/get-started#prevent-auto-init">Prevent auto initialization</a>.</p></section> </div> <h2 id="update-unregistration">Step 2: Update unregistration logic (if applicable)</h2> <p>If your app explicitly unregisters from FCM, for example, when a user signs out or disables notifications in your app settings, replace the deprecated <code translate="no" dir="ltr">deleteToken</code> API with <code translate="no" dir="ltr">unregister()</code> and optionally implement the unregistration callback to remove the FID from your backend server.</p> <aside class="special"><strong>Important:</strong><span> Calling FCM <code translate="no" dir="ltr">unregister()</code> only unregisters the app instance from receiving FCM messages; it <strong>doesn't</strong> invalidate or delete the current FID or its associated data in Firebase Installations. The same FID is reused the next time the app registers, unless any of the conditions in <a href="../../projects/manage-installations#monitor-id-lifecycle">Monitor the Firebase installation ID lifecycle</a> occur. In addition, when auto-initialization is enabled (the default on Android, Apple platforms, Flutter on Android and Apple, Unity, and C++), the SDK automatically re-registers the same FID on the next app launch. To keep an app instance unregistered across launches, disable auto-initialization in addition to calling <code translate="no" dir="ltr">unregister()</code>. If you want to delete or rotate the FID itself, call the Firebase Installations delete API. For more information, see <a href="../../projects/manage-installations#delete-fid">Delete an FID with a client API call</a>.</span></aside><div> <section><p class="_code-tab"><strong>Kotlin (Android)</strong></p>
+
+<pre data-language="kotlin">// Trigger unregistration (replaces deleteToken()):
+FirebaseMessaging.getInstance().unregister()
+
+// Optional callback in your FirebaseMessagingService:
+override fun onUnregistered(installationId: String) {
+    Log.d(TAG, "Unregistered installation ID: $installationId")
+    removeRegistrationFromServer(installationId)
+}
+</pre></section> <section><p class="_code-tab"><strong>Java (Android)</strong></p>
+
+<pre data-language="java">// Trigger unregistration (replaces deleteToken()):
+FirebaseMessaging.getInstance().unregister();
+
+// Optional callback in your FirebaseMessagingService:
+@Override
+public void onUnregistered(@NonNull String installationId) {
+    Log.d(TAG, "Unregistered installation ID: " + installationId);
+    removeRegistrationFromServer(installationId);
+}
+</pre></section> <section><p class="_code-tab"><strong>Swift</strong></p>
+
+<pre data-language="swift">// Trigger unregistration (replaces deleteToken()):
+Messaging.messaging().unregister { error in
+  if let error = error {
+    print("Failed to unregister from FCM: \(error)")
+  }
+}
+
+// Optional delegate method in MessagingDelegate:
+func messaging(_ messaging: Messaging, didUnregister installationId: String) {
+  print("Unregistered FID: \(installationId)")
+  removeRegistrationFromServer(installationId)
+}
+</pre></section> <section><p class="_code-tab"><strong>Objective-C</strong></p>
+
+<pre data-language="objectivec">// Trigger unregistration (replaces deleteTokenWithCompletion:):
+[[FIRMessaging messaging] unregisterWithCompletion:^(NSError * _Nullable error) {
+  if (error) {
+    NSLog(@"Failed to unregister from FCM: %@", error);
+  }
+}];
+
+// Optional delegate method in FIRMessagingDelegate:
+- (void)messaging:(FIRMessaging *)messaging
+    didUnregister:(NSString *)installationId {
+  NSLog(@"Unregistered FID: %@", installationId);
+  [self removeRegistrationFromServer:installationId];
+}
+</pre></section> <section><p class="_code-tab"><strong>Web (modular API)</strong></p>
+
+<pre data-language="javascript">import { getMessaging, onUnregistered, unregister } from "firebase/messaging";
+
+const messaging = getMessaging();
+
+onUnregistered(messaging, (installationId) =&gt; {
+  console.log("Unregistered installation ID:", installationId);
+  removeRegistrationFromServer(installationId);
+});
+
+// Trigger unregistration (replaces deleteToken(messaging)):
+await unregister(messaging);
+</pre></section> <section><p class="_code-tab"><strong>Unity</strong></p>
+
+<pre data-language="csharp">Firebase.Messaging.FirebaseMessaging.UnregistrationReceived += (sender, e) =&gt; {
+  UnityEngine.Debug.Log("Unregistered FID: " + e.InstallationId);
+  RemoveRegistrationFromServer(e.InstallationId);
+};
+
+// Trigger unregistration (replaces DeleteTokenAsync()):
+Firebase.Messaging.FirebaseMessaging.UnregisterAsync();
+</pre></section> <section><p class="_code-tab"><strong>C++</strong></p>
+
+<pre data-language="cpp">// In your firebase::messaging::Listener subclass:
+void OnUnregistrationReceived(const char* installation_id) override {
+  RemoveRegistrationFromServer(installation_id);
+}
+
+// Trigger unregistration (replaces firebase::messaging::DeleteToken()):
+firebase::messaging::Unregister();
+</pre></section> <section><p class="_code-tab"><strong>Flutter</strong></p>
+
+<pre data-language="dart">// Optional listener:
+FirebaseMessaging.instance.onUnregistered.listen((String installationId) {
+  removeRegistrationFromServer(installationId);
+});
+
+// Trigger unregistration (replaces deleteToken()):
+await FirebaseMessaging.instance.unregister();
+</pre></section> </div> <h2 id="update-backend-send">Step 3: Update backend send logic</h2> <p>In the FCM HTTP v1 API and Firebase Admin SDK, the <code translate="no" dir="ltr">token</code> and <code translate="no" dir="ltr">tokens</code> fields are deprecated in favor of <code translate="no" dir="ltr">fid</code> and <code translate="no" dir="ltr">fids</code>.</p> <p>While your users gradually update to the new version of your app, your backend server manages both <strong>legacy registration tokens</strong> (from older app versions) and <strong>FIDs</strong> (from updated app versions).</p> <p><strong>Recommended:</strong> Add a custom signal to differentiate FIDs from legacy tokens (for example, by storing FIDs separately from legacy tokens, tagging each identifier with its type when it's uploaded, or checking the client app version). Treat identifiers as opaque strings rather than inspecting string length or format. Because the <code translate="no" dir="ltr">fid</code> (and <code translate="no" dir="ltr">fids</code>) field <strong>only</strong> accepts FIDs and returns an error for legacy tokens, pass FIDs in <code translate="no" dir="ltr">fid</code> / <code translate="no" dir="ltr">fids</code> and legacy tokens in <code translate="no" dir="ltr">token</code> / <code translate="no" dir="ltr">tokens</code> so your sends automatically transition onto <code translate="no" dir="ltr">fid</code> as clients upgrade.</p> <p><strong>Without a custom signal:</strong> If you prefer to not maintain a custom signal to differentiate between FIDs and legacy tokens, the deprecated <code translate="no" dir="ltr">token</code> (and <code translate="no" dir="ltr">tokens</code>) field accepts <strong>both</strong> legacy registration tokens and FIDs during the transition period. However, because <code translate="no" dir="ltr">token</code> and <code translate="no" dir="ltr">tokens</code> are deprecated and will be removed in the future, you should make a follow-up backend update to switch to <code translate="no" dir="ltr">fid</code> or <code translate="no" dir="ltr">fids</code> once your clients have migrated.</p> <aside class="note"><strong>Note:</strong><span> Once an app instance registers with an FID, sends targeting any of its previous legacy registration tokens fail with an error (<code translate="no" dir="ltr">UNREGISTERED</code> / HTTP <code translate="no" dir="ltr">404</code>). You can delete the old legacy tokens when an app instance reports an FID or clean them up when sends return <code translate="no" dir="ltr">UNREGISTERED</code>.</span></aside> <h3 id="send-fid-examples">Send examples using the <code translate="no" dir="ltr">fid</code> and <code translate="no" dir="ltr">fids</code> fields</h3> <p>For full single target (<code translate="no" dir="ltr">fid</code>) and multicast (<code translate="no" dir="ltr">fids</code>) Firebase Admin SDK examples, see <a href="../send/admin-sdk#send-messages-to-specific-devices">Send messages to specific devices</a> and <a href="../send/admin-sdk#send-messages-to-multiple-devices">Send one message to multiple devices</a>.</p> <p>During your rollout, use a custom signal (such as <code translate="no" dir="ltr">isFid</code>) to send FIDs using <code translate="no" dir="ltr">fid</code> (or <code translate="no" dir="ltr">fids</code> for multicast) and legacy tokens using <code translate="no" dir="ltr">token</code> (or <code translate="no" dir="ltr">tokens</code>), or pass both in <code translate="no" dir="ltr">token</code> (or <code translate="no" dir="ltr">tokens</code>) until all clients upgrade:</p> <div> <section><p class="_code-tab"><strong>REST</strong></p>
+
+<pre data-language="">POST https://fcm.googleapis.com/v1/projects/PROJECT_ID/messages:send
+
+{
+  "message": {
+    "fid": "YOUR_REGISTERED_FID",
+    "notification": {
+      "title": "FCM Message",
+      "body": "Sent targeting a Firebase Installation ID (FID)"
+    }
+  }
+}
+</pre></section> <section><p class="_code-tab"><strong>Node.js</strong></p>
+
+<pre data-language="javascript">// Passed from the client app (either an FID or a legacy registration token):
+const messagingTarget = 'MESSAGING_TARGET';
+// Use your own custom signal to check whether messagingTarget is an FID:
+const isFid = checkCustomFidSignal(messagingTarget);
+
+// Recommended: use `fid` for FIDs and `token` for legacy tokens using your own
+// `isFid` signal (or pass `token: messagingTarget` for both during transition):
+await getMessaging().send({
+  ...(isFid ? { fid: messagingTarget } : { token: messagingTarget }),
+  data: { score: '850', time: '2:45' },
+});
+</pre></section> <section><p class="_code-tab"><strong>Java</strong></p>
+
+<pre data-language="java">// Passed from the client app (either an FID or a legacy registration token):
+String messagingTarget = "MESSAGING_TARGET";
+// Use your own custom signal to check whether messagingTarget is an FID:
+boolean isFid = checkCustomFidSignal(messagingTarget);
+
+// Recommended: use `setFid` for FIDs and `setToken` for legacy tokens using
+// your own `isFid` signal (or `setToken(messagingTarget)` during transition):
+Message.Builder messageBuilder =
+    Message.builder().putData("score", "850").putData("time", "2:45");
+if (isFid) {
+  messageBuilder.setFid(messagingTarget);
+} else {
+  messageBuilder.setToken(messagingTarget);
+}
+FirebaseMessaging.getInstance().send(messageBuilder.build());
+</pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
+
+<pre data-language="python"># Passed from the client app (either an FID or a legacy registration token):
+messaging_target = 'MESSAGING_TARGET'
+# Use your own custom signal to check whether messaging_target is an FID:
+is_fid = check_custom_fid_signal(messaging_target)
+
+# Recommended: use `fid` for FIDs and `token` for legacy tokens using your own
+# `is_fid` signal (or pass `token=messaging_target` during transition):
+message = (
+    messaging.Message(fid=messaging_target, data={'score': '850', 'time': '2:45'})
+    if is_fid
+    else messaging.Message(token=messaging_target, data={'score': '850', 'time': '2:45'})
+)
+messaging.send(message)
+</pre></section> <section><p class="_code-tab"><strong>Go</strong></p>
+
+<pre data-language="go">// Passed from the client app (either an FID or a legacy registration token):
+messagingTarget := "MESSAGING_TARGET"
+// Use your own custom signal to check whether messagingTarget is an FID:
+isFid := checkCustomFidSignal(messagingTarget)
+
+// Recommended: set `Fid` for FIDs and `Token` for legacy tokens using your own
+// `isFid` signal (or set `Token: messagingTarget` for both during transition):
+msg := &amp;messaging.Message{
+    Data: map[string]string{"score": "850", "time": "2:45"},
+}
+if isFid {
+    msg.Fid = messagingTarget
+} else {
+    msg.Token = messagingTarget
+}
+client.Send(ctx, msg)
+</pre></section> <section><p class="_code-tab"><strong>C#</strong></p>
+
+<pre data-language="csharp">// Passed from the client app (either an FID or a legacy registration token):
+var messagingTarget = "MESSAGING_TARGET";
+// Use your own custom signal to check whether messagingTarget is an FID:
+var isFid = CheckCustomFidSignal(messagingTarget);
+
+// Recommended: set `Fid` for FIDs and `Token` for legacy tokens using your own
+// `isFid` signal (or set `Token = messagingTarget` during transition):
+var message = isFid
+    ? new Message() { Fid = messagingTarget }
+    : new Message() { Token = messagingTarget };
+await FirebaseMessaging.DefaultInstance.SendAsync(message);
+</pre></section> </div> <h2 id="handle-multiple-senders">Step 4: Handle multiple senders</h2> <p>Skip this section if your app only receives messages from a single Firebase project, or if your app already uses <a href="../send/v1-api#authorize-cross-project">project-level IAM authorization</a>.</p> <h3 id="multi-sender-concepts">Understand the shift from instance-level to project-level multi-sender</h3> <p>In the legacy token model (<strong>instance-level multi-sender</strong>), a single app instance generated multiple registration tokens, one for each sender project, and each project sent messages to its own FCM endpoint (<code translate="no" dir="ltr">projects/SENDER_PROJECT_ID/messages:send</code>) using its own token.</p> <p>In the FID model (<strong>project-level multi-sender</strong>), an app instance has only one primary project and only registers the FID of that primary project with FCM:</p> <ul> <li>
+<strong>primary project:</strong> The single Firebase project whose configuration is used by the default <code translate="no" dir="ltr">FirebaseApp</code> on the client to register the app instance's FID with FCM. Its project ID needs to be used in the FCM send endpoint URL (<code translate="no" dir="ltr">projects/PRIMARY_PROJECT_ID/messages:send</code>) for <strong>all</strong> senders. The primary project can also act as a sender project directly using its own credentials without any cross-project changes.</li> <li>
+<strong>secondary project:</strong> Any other Firebase or Google Cloud project whose backend sends FCM messages to the app instance. Instead of generating a separate token on the client, a secondary project is authorized using Google Cloud IAM to send messages through the primary project's send endpoint using the secondary project's own service account credentials.</li> </ul> <p>Follow the steps below to migrate a multi-sender setup without disrupting message delivery to existing app installs:</p> <h4 id="select-primary-project">Identify your primary project</h4> <p>Identify the <strong>primary project</strong> for your client app. This must be the project used to initialize the default <code translate="no" dir="ltr">FirebaseApp</code> on the client. This is configured using <code translate="no" dir="ltr">google-services.json</code> on Android or <code translate="no" dir="ltr">GoogleService-Info.plist</code> on Apple platforms. All other projects that send messages to this app act as <strong>secondary projects</strong>.</p> <h4 id="authorize-secondary-project">Authorize each secondary project on the primary project</h4> <p>Follow the cross-project IAM setup in <a href="../send/v1-api#authorize-cross-project">Authorize a service account from a different project</a> for each secondary project:</p> <ol> <li>In the <strong>secondary project</strong> (an additional <em>sender project</em>), locate or create the <a href="https://cloud.google.com/iam/docs/service-accounts-create" class="external">service account</a> used by the secondary project's backend to send FCM messages.</li> <li>In the <strong>primary project</strong> (called the <em>target project</em> in the cross-project IAM guide), open the <strong>IAM &amp; Admin</strong> &gt; <a href="https://console.cloud.google.com/iam-admin/iam" class="external"><strong>IAM</strong> page</a> of the Google Cloud console and grant the <a href="https://cloud.google.com/iam/docs/roles-permissions/firebasecloudmessaging#firebasecloudmessaging.admin" class="external"><em>Firebase Cloud Messaging API Admin</em> role</a> (<code translate="no" dir="ltr">roles/firebasecloudmessaging.admin</code>) to the secondary project's service account email address.</li> </ol> <h4 id="update-secondary-backend">Update the secondary project's backend to send to the primary project</h4> <aside class="warning"><strong>Warning:</strong><span> Make sure to check the client reliance on sender fields. Sending messages through <code translate="no" dir="ltr">projects/PRIMARY_PROJECT_ID/messages:send</code> changes the message's sender identifier fields, such as <a href="https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/RemoteMessage#getFrom()"><code translate="no" dir="ltr">RemoteMessage.getFrom()</code></a> and <a href="https://firebase.google.com/docs/reference/android/com/google/firebase/messaging/RemoteMessage#getSenderId()"><code translate="no" dir="ltr">RemoteMessage.getSenderId()</code></a> on Android, <a href="https://firebase.google.com/docs/reference/js/messaging.messagepayload#messagepayloadfrom"><code translate="no" dir="ltr">MessagePayload.from</code></a> on Web, and <a href="https://firebase.google.com/docs/reference/unity/class/firebase/messaging/firebase-message#class_firebase_1_1_messaging_1_1_firebase_message_1a2c2d9c9b194eed3ed2e0738c7c0d6df8"><code translate="no" dir="ltr">From</code></a> / <a href="https://firebase.google.com/docs/reference/cpp/struct/firebase/messaging/message#structfirebase_1_1messaging_1_1_message_1afdb0f76d509b241f8e75c6438908bb35"><code translate="no" dir="ltr">from</code></a> on Unity and C++, to the primary project's sender ID for non-topic messages. If your client app needs to identify which backend project sent a message, include an explicit identifier in the message's <code translate="no" dir="ltr">data</code> payload. If your existing clients still rely on these sender fields to identify the sender project, skip the single endpoint setup below and follow <a href="#preserve-sender-id">Route legacy tokens to the secondary project</a> instead.</span></aside> <p>If your clients don't rely on the sender fields mentioned in the preceding warning, update your secondary project's backend to send <strong>all</strong> messages, both new FIDs and existing legacy registration tokens, to the primary project's endpoint (<code translate="no" dir="ltr">projects/PRIMARY_PROJECT_ID/messages:send</code>), while continuing to authenticate with the secondary project's service account credentials.</p> <aside class="special"><strong>Important:</strong><span> Make sure the primary project has enough quota for the combined send volume and <a href="../throttling-and-quotas#request-quota-increase">request a quota increase</a> on the primary project if needed. Once you switch the send URL to <code translate="no" dir="ltr">projects/PRIMARY_PROJECT_ID/messages:send</code>, those send requests count against the primary project's FCM send quota rather than the secondary project's quota.</span></aside> <p>Configure Firebase Admin SDK or the HTTP v1 REST API in your secondary project's backend with the secondary project's service account credentials and the primary project's <code translate="no" dir="ltr">projectId</code>, then build and send messages using the <code translate="no" dir="ltr">fid</code> or <code translate="no" dir="ltr">token</code> logic from <a href="#send-fid-examples">Step 3</a>:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+
+<pre data-language="javascript">import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
+
+initializeApp({
+  // Secondary project's service account credential
+  // (configured using GOOGLE_APPLICATION_CREDENTIALS)
+  credential: applicationDefault(),
+  // Primary project's ID
+  projectId: 'PRIMARY_PROJECT_ID',
+});
+
+// Send messages using getMessaging().send(...) as shown in Step 3.
+</pre></section> <section><p class="_code-tab"><strong>Java</strong></p>
+
+<pre data-language="java">FirebaseOptions options = FirebaseOptions.builder()
+    // Secondary project's service account credential
+    // (configured using GOOGLE_APPLICATION_CREDENTIALS)
+    .setCredentials(GoogleCredentials.getApplicationDefault())
+    // Primary project's ID
+    .setProjectId("PRIMARY_PROJECT_ID")
+    .build();
+
+FirebaseApp.initializeApp(options);
+
+// Send messages using FirebaseMessaging.getInstance().send(...) as shown in Step 3.
+</pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
+
+<pre data-language="python">import firebase_admin
+
+# Uses the secondary project's service account credential in
+# GOOGLE_APPLICATION_CREDENTIALS while targeting the primary project:
+default_app = firebase_admin.initialize_app(options={
+    'projectId': 'PRIMARY_PROJECT_ID',
+})
+
+# Send messages using messaging.send(...) as shown in Step 3.
+</pre></section> <section><p class="_code-tab"><strong>Go</strong></p>
+
+<pre data-language="go">// Uses the secondary project's service account credential in
+// GOOGLE_APPLICATION_CREDENTIALS while targeting the primary project:
+config := &amp;firebase.Config{ProjectID: "PRIMARY_PROJECT_ID"}
+app, err := firebase.NewApp(context.Background(), config)
+if err != nil {
+    log.Fatalf("error initializing app: %v\n", err)
+}
+client, err := app.Messaging(context.Background())
+if err != nil {
+    log.Fatalf("error getting Messaging client: %v\n", err)
+}
+
+// Send messages using client.Send(ctx, msg) as shown in Step 3.
+</pre></section> <section><p class="_code-tab"><strong>C#</strong></p>
+
+<pre data-language="csharp">FirebaseApp.Create(new AppOptions()
+{
+    // Secondary project's service account credential
+    // (configured using GOOGLE_APPLICATION_CREDENTIALS)
+    Credential = GoogleCredential.GetApplicationDefault(),
+    // Primary project's ID
+    ProjectId = "PRIMARY_PROJECT_ID",
+});
+
+// Send messages using FirebaseMessaging.DefaultInstance.SendAsync(...) as shown in Step 3.
+</pre></section> <section><p class="_code-tab"><strong>REST</strong></p>
+<ol> <li>
+<a href="../send/v1-api#use-credentials-to-mint-access-tokens">Generate an OAuth 2.0 access token</a> using the secondary project's service account.</li> <li>
+<p>Send requests for both FIDs and secondary project legacy tokens to the primary project's HTTP v1 endpoint, using the <code translate="no" dir="ltr">"fid"</code> or <code translate="no" dir="ltr">"token"</code> payload from <a href="#send-fid-examples">Step 3</a>:</p> 
+<pre data-language="">POST https://fcm.googleapis.com/v1/projects/PRIMARY_PROJECT_ID/messages:send HTTP/1.1
+Authorization: Bearer SECONDARY_PROJECT_ACCESS_TOKEN
+Content-Type: application/json
+</pre>
+</li> </ol></section> </div> <h5 id="preserve-sender-id">Route legacy tokens to the secondary project when preserving the sender ID</h5> <p>If existing clients depend on the incoming message sender fields mentioned in the <a href="#update-secondary-backend">preceding warning</a> returning the secondary project's sender ID, you must differentiate FIDs from legacy tokens using your own custom signal and initialize two <code translate="no" dir="ltr">FirebaseApp</code> instances in Firebase Admin SDK using the secondary project's credentials or route to separate REST endpoints per target:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
+
+<pre data-language="javascript">import { initializeApp, applicationDefault } from 'firebase-admin/app';
+import { getMessaging } from 'firebase-admin/messaging';
+
+const credential = applicationDefault();
+const secondaryApp = initializeApp({
+  credential,
+  projectId: 'SECONDARY_PROJECT_ID',
+});
+const primaryApp = initializeApp({
+  credential,
+  projectId: 'PRIMARY_PROJECT_ID',
+}, 'primary');
+
+// Passed from the client app (either an FID or a legacy registration token):
+const messagingTarget = 'MESSAGING_TARGET';
+// Use your own custom signal to check whether messagingTarget is an FID:
+const isFid = checkCustomFidSignal(messagingTarget);
+
+if (isFid) {
+  await getMessaging(primaryApp).send({ fid: messagingTarget, data: { key: 'value' } });
+} else {
+  await getMessaging(secondaryApp).send({ token: messagingTarget, data: { key: 'value' } });
+}
+</pre></section> <section><p class="_code-tab"><strong>Java</strong></p>
+
+<pre data-language="java">GoogleCredentials credentials = GoogleCredentials.getApplicationDefault();
+FirebaseApp secondaryApp = FirebaseApp.initializeApp(
+    FirebaseOptions.builder()
+        .setCredentials(credentials)
+        .setProjectId("SECONDARY_PROJECT_ID")
+        .build());
+FirebaseApp primaryApp = FirebaseApp.initializeApp(
+    FirebaseOptions.builder()
+        .setCredentials(credentials)
+        .setProjectId("PRIMARY_PROJECT_ID")
+        .build(),
+    "primary");
+
+// Passed from the client app (either an FID or a legacy registration token):
+String messagingTarget = "MESSAGING_TARGET";
+// Use your own custom signal to check whether messagingTarget is an FID:
+boolean isFid = checkCustomFidSignal(messagingTarget);
+
+if (isFid) {
+  FirebaseMessaging.getInstance(primaryApp)
+      .send(Message.builder().setFid(messagingTarget).putData("key", "value").build());
+} else {
+  FirebaseMessaging.getInstance(secondaryApp)
+      .send(Message.builder().setToken(messagingTarget).putData("key", "value").build());
+}
+</pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
+
+<pre data-language="python">import firebase_admin
+from firebase_admin import messaging
+
+secondary_app = firebase_admin.initialize_app(
+    options={'projectId': 'SECONDARY_PROJECT_ID'},
+)
+primary_app = firebase_admin.initialize_app(
+    options={'projectId': 'PRIMARY_PROJECT_ID'},
+    name='primary',
+)
+
+# Passed from the client app (either an FID or a legacy registration token):
+messaging_target = 'MESSAGING_TARGET'
+# Use your own custom signal to check whether messaging_target is an FID:
+is_fid = check_custom_fid_signal(messaging_target)
+
+if is_fid:
+    messaging.send(
+        messaging.Message(fid=messaging_target, data={'key': 'value'}),
+        app=primary_app,
+    )
+else:
+    messaging.send(
+        messaging.Message(token=messaging_target, data={'key': 'value'}),
+        app=secondary_app,
+    )
+</pre></section> <section><p class="_code-tab"><strong>Go</strong></p>
+
+<pre data-language="go">primaryApp, err := firebase.NewApp(ctx, &amp;firebase.Config{
+    ProjectID: "PRIMARY_PROJECT_ID",
+})
+if err != nil {
+    log.Fatalf("error initializing primary app: %v\n", err)
+}
+secondaryApp, err := firebase.NewApp(ctx, &amp;firebase.Config{
+    ProjectID: "SECONDARY_PROJECT_ID",
+})
+if err != nil {
+    log.Fatalf("error initializing secondary app: %v\n", err)
+}
+primaryClient, err := primaryApp.Messaging(ctx)
+if err != nil {
+    log.Fatalf("error getting primary Messaging client: %v\n", err)
+}
+secondaryClient, err := secondaryApp.Messaging(ctx)
+if err != nil {
+    log.Fatalf("error getting secondary Messaging client: %v\n", err)
+}
+
+// Passed from the client app (either an FID or a legacy registration token):
+messagingTarget := "MESSAGING_TARGET"
+// Use your own custom signal to check whether messagingTarget is an FID:
+isFid := checkCustomFidSignal(messagingTarget)
+
+if isFid {
+    _, err = primaryClient.Send(ctx, &amp;messaging.Message{
+        Fid:  messagingTarget,
+        Data: map[string]string{"key": "value"},
+    })
+} else {
+    _, err = secondaryClient.Send(ctx, &amp;messaging.Message{
+        Token: messagingTarget,
+        Data:  map[string]string{"key": "value"},
+    })
+}
+</pre></section> <section><p class="_code-tab"><strong>C#</strong></p>
+
+<pre data-language="csharp">var credential = GoogleCredential.GetApplicationDefault();
+var secondaryApp = FirebaseApp.Create(new AppOptions()
+{
+    Credential = credential,
+    ProjectId = "SECONDARY_PROJECT_ID",
+});
+var primaryApp = FirebaseApp.Create(new AppOptions()
+{
+    Credential = credential,
+    ProjectId = "PRIMARY_PROJECT_ID",
+}, "primary");
+
+// Passed from the client app (either an FID or a legacy registration token):
+var messagingTarget = "MESSAGING_TARGET";
+// Use your own custom signal to check whether messagingTarget is an FID:
+var isFid = CheckCustomFidSignal(messagingTarget);
+
+if (isFid)
+{
+    await FirebaseMessaging.GetMessaging(primaryApp)
+        .SendAsync(new Message() { Fid = messagingTarget });
+}
+else
+{
+    await FirebaseMessaging.GetMessaging(secondaryApp)
+        .SendAsync(new Message() { Token = messagingTarget });
+}
+</pre></section> <section><p class="_code-tab"><strong>REST</strong></p>
+<p>Use the same secondary project OAuth 2.0 access token, and route each request to the matching endpoint:</p> <ul> <li>
+<strong>FIDs (<code translate="no" dir="ltr">"fid"</code>):</strong> <code translate="no" dir="ltr">projects/<var translate="no">PRIMARY_PROJECT_ID</var>/messages:send</code>
+</li> <li>
+<strong>Legacy tokens (<code translate="no" dir="ltr">"token"</code>):</strong> <code translate="no" dir="ltr">projects/<var translate="no">SECONDARY_PROJECT_ID</var>/messages:send</code>
+</li> </ul></section> </div> <h4 id="update-multi-sender-client">Update the client app and share the primary project's FID</h4> <p>When you update your client app to follow <a href="#enable-fid-messaging">Step 1</a>:</p> <ol> <li>
+<strong>Remove deprecated multi-sender client registration calls:</strong> <ul> <li>
+<strong>Android:</strong> Stop initializing secondary <code translate="no" dir="ltr">FirebaseApp</code> instances for FCM or calling <code translate="no" dir="ltr">secondaryApp.get(FirebaseMessaging.class).getToken()</code> and <code translate="no" dir="ltr">deleteToken()</code>, as well as deprecated <a href="../../projects/manage-installations#fid-iid">Instance ID SDK APIs</a>. Also remove any reliance on <code translate="no" dir="ltr">RemoteMessage.getSenderId()</code>, which is deprecated.</li> <li>
+<strong>Apple platforms:</strong> Stop calling <code translate="no" dir="ltr">Messaging.messaging().retrieveFCMToken(forSenderID:completion:)</code> and <code translate="no" dir="ltr">deleteFCMToken(forSenderID:completion:)</code>.</li> </ul>
+</li> <li>
+<strong>Share the primary project's FID with your secondary projects:</strong> <ul> <li>When the client receives its FID in <code translate="no" dir="ltr">onRegistered</code> or <code translate="no" dir="ltr">messaging(_:didReceiveRegistration:)</code>, send that FID to all backends that need to message the app instance or sync it between your primary and secondary project backends.</li> <li>Once an app instance registers with an FID, its previous legacy tokens across both primary and secondary projects fail with <code translate="no" dir="ltr">UNREGISTERED</code> (HTTP <code translate="no" dir="ltr">404</code>).</li> </ul>
+</li> </ol> <div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids" class="_attribution-link">https://firebase.google.com/docs/cloud-messaging/migrate/tokens-to-fids</a>
+  </p>
+</div>

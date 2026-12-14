@@ -149,8 +149,15 @@ const router = createRouter({
 });
 </pre>
 <aside class="note"><strong>Note:</strong><span> Calling <code translate="no" dir="ltr">getCrashlytics(app)</code> automatically registers global listeners for uncaught window errors and unhandled promise rejections, while <code translate="no" dir="ltr">defaultOnCatch</code> captures errors caught during routing and component rendering within TanStack Router.</span></aside></section> </div> <h2 id="set-app-version">
-<em>(Optional)</em> <strong>Step 4</strong>: Set up app versioning</h2> <p>Adding a clear version string to your web app builds is highly recommended so you can isolate regressions to specific deployments. Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code> when initializing the Crashlytics SDK for your framework (using a release string or a build-time environment variable, such as <code translate="no" dir="ltr">process.env.NEXT_PUBLIC_APP_VERSION</code> or <code translate="no" dir="ltr">import.meta.env.VITE_APP_VERSION</code>):</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
-<p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">provideCrashlytics</code> in <code translate="no" dir="ltr">src/app/app.config.ts</code>:</p> 
+<em>(Optional)</em> <strong>Step 4</strong>: Set up app versioning</h2> <p>Adding a clear version string to your web app builds is highly recommended so you can isolate regressions to specific deployments. Configure your framework or bundler to set a build-time environment variable (<code translate="no" dir="ltr">NEXT_PUBLIC_CRASHLYTICS_APP_VERSION</code> for Next.js, or <code translate="no" dir="ltr">CRASHLYTICS_APP_VERSION</code> for other frameworks), which Crashlytics reads automatically during SDK initialization. Alternatively, you can pass <code translate="no" dir="ltr">appVersion</code> explicitly in <code translate="no" dir="ltr">CrashlyticsOptions</code>; this will take precedence over the environment variable if both are set.</p> <div> <section><p class="_code-tab"><strong>Angular</strong></p>
+<p><strong>Option 1 <em>(recommended)</em>: Define <code translate="no" dir="ltr">process.env.CRASHLYTICS_APP_VERSION</code> at build time</strong></p> <p>For Angular 17 or later workspaces using the <code translate="no" dir="ltr">application</code> builder (<code translate="no" dir="ltr">@angular/build:application</code> or <code translate="no" dir="ltr">@angular-devkit/build-angular:application</code>), pass <code translate="no" dir="ltr">process.env.CRASHLYTICS_APP_VERSION</code> dynamically using <code translate="no" dir="ltr">ng build --define</code>:</p> 
+<pre data-language="">ng build --define process.env.CRASHLYTICS_APP_VERSION="\"$(git rev-parse HEAD 2&gt;/dev/null || echo unknown)\""
+</pre> <p>String values passed to Angular's <code translate="no" dir="ltr">define</code> option are substituted as expressions, so preserve the inner escaped quotes around the version string. To run this from <code translate="no" dir="ltr">package.json</code>:</p> 
+<pre data-language="">"scripts": {
+  "build": "ng build --define process.env.CRASHLYTICS_APP_VERSION='\"'$(git rev-parse HEAD 2&gt;/dev/null || echo unknown)'\"'"
+}
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">ng serve</code> doesn't support the <code translate="no" dir="ltr">--define</code> CLI flag. If you need an app version during local <code translate="no" dir="ltr">ng serve</code>, set <code translate="no" dir="ltr">architect.build.configurations.development.define</code> in <code translate="no" dir="ltr">angular.json</code> (for example, <code translate="no" dir="ltr">"process.env.CRASHLYTICS_APP_VERSION": "\"dev\""</code>) or pass <code translate="no" dir="ltr">appVersion</code> explicitly in <code translate="no" dir="ltr">CrashlyticsOptions</code> (Option 2). Configuring <code translate="no" dir="ltr">define</code> requires Angular 17 or later and isn't supported for legacy builders (such as <code translate="no" dir="ltr">@angular-devkit/build-angular:browser</code>).</span></aside> <p><strong>Option 2: Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code></strong></p> <p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">provideCrashlytics</code> in <code translate="no" dir="ltr">src/app/app.config.ts</code>:</p> 
 <pre data-language="">// src/app/app.config.ts
 import { ApplicationConfig } from '@angular/core';
 import { provideRouter } from '@angular/router';
@@ -167,7 +174,31 @@ export const appConfig: ApplicationConfig = {
   ]
 };
 </pre></section> <section><p class="_code-tab"><strong>Next.js</strong></p>
-<p><strong>Next.js 15.3+ (recommended): Client instrumentation (<code translate="no" dir="ltr">instrumentation-client.ts</code>)</strong></p> <p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code> in <code translate="no" dir="ltr">src/instrumentation-client.ts</code>:</p> 
+<p><strong>Option 1 <em>(recommended)</em>: Set <code translate="no" dir="ltr">NEXT_PUBLIC_CRASHLYTICS_APP_VERSION</code> at build time</strong></p> <p>Set <code translate="no" dir="ltr">NEXT_PUBLIC_CRASHLYTICS_APP_VERSION</code> at build time, for example, using <code translate="no" dir="ltr">env</code> in <code translate="no" dir="ltr">next.config.ts</code> or <code translate="no" dir="ltr">next.config.js</code>, a <code translate="no" dir="ltr">.env</code> file, or your CI environment. Crashlytics reads this environment variable automatically when initializing, and cached Webpack and Turbopack rebuilds pick up new versions without clearing <code translate="no" dir="ltr">.next/cache</code>:</p> 
+<pre data-language="">// next.config.ts
+import { execSync } from 'node:child_process';
+import type { NextConfig } from 'next';
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+const nextConfig: NextConfig = {
+  env: {
+    NEXT_PUBLIC_CRASHLYTICS_APP_VERSION: getAppVersion(),
+  },
+  // ... rest of your Next.js configuration
+};
+
+export default nextConfig;
+</pre> <p><strong>Option 2: Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code></strong></p> <p>If you prefer to pass <code translate="no" dir="ltr">appVersion</code> explicitly in code, which takes precedence over the environment variable, choose the setup matching your Next.js version:</p> <ul> <li>
+<p><strong>Next.js 15.3 or later (recommended): Client instrumentation (<code translate="no" dir="ltr">instrumentation-client.ts</code>)</strong></p> <p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code> in <code translate="no" dir="ltr">src/instrumentation-client.ts</code>:</p> 
 <pre data-language="">// src/instrumentation-client.ts
 import { getCrashlytics } from '@firebase/crashlytics';
 import { app } from './lib/firebase'; // Shared initialization script
@@ -175,7 +206,9 @@ import { app } from './lib/firebase'; // Shared initialization script
 getCrashlytics(app, {
   appVersion: 'APP_VERSION'
 });
-</pre> <p><strong>Next.js &lt; 15.3: Client-side (App Router layout)</strong></p> <p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/components/CrashlyticsProvider.tsx</code>:</p> 
+</pre>
+</li> <li>
+<p><strong>Next.js earlier than 15.3: Client-side (App Router layout)</strong></p> <p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/components/CrashlyticsProvider.tsx</code>:</p> 
 <pre data-language="">// src/components/CrashlyticsProvider.tsx
 'use client';
 
@@ -202,8 +235,58 @@ export function CrashlyticsProvider({
     &lt;/&gt;
   );
 }
-</pre></section> <section><p class="_code-tab"><strong>React (without React Router)</strong></p>
-<p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
+</pre>
+</li> </ul></section> <section><p class="_code-tab"><strong>React (without React Router)</strong></p>
+<p><strong>Option 1 <em>(recommended)</em>: Define <code translate="no" dir="ltr">process.env.CRASHLYTICS_APP_VERSION</code> at build time</strong></p> <p>Configure your bundler to replace <code translate="no" dir="ltr">'process.env.CRASHLYTICS_APP_VERSION'</code> with a <code translate="no" dir="ltr">JSON.stringify(...)</code> string literal at build time:</p> <ul> <li>
+<p><strong>Vite (<code translate="no" dir="ltr">vite.config.ts</code>)</strong>:</p> 
+<pre data-language="">// vite.config.ts
+import { execSync } from 'node:child_process';
+import { defineConfig } from 'vite';
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+export default defineConfig({
+  define: {
+    'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+  },
+  // ... rest of your Vite configuration
+});
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">vite dev</code> pre-bundles dependencies into <code translate="no" dir="ltr">node_modules/.vite/deps</code> and doesn't re-run <code translate="no" dir="ltr">define</code> across restarts unless <code translate="no" dir="ltr">vite --force</code> is used. For dev-server version updates, run <code translate="no" dir="ltr">vite --force</code> or pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">crashlyticsOptions</code> (Option 2).</span></aside>
+</li> <li>
+<p><strong>Webpack (<code translate="no" dir="ltr">webpack.config.js</code>)</strong>:</p> 
+<pre data-language="">// webpack.config.js
+const { execSync } = require('node:child_process');
+const webpack = require('webpack');
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+module.exports = {
+  plugins: [
+    new webpack.DefinePlugin({
+      'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+    }),
+  ],
+  // ... rest of your Webpack configuration
+};
+</pre>
+</li> <li><p><strong>Rollup (<code translate="no" dir="ltr">rollup.config.js</code>)</strong>: Pass <code translate="no" dir="ltr">{ preventAssignment: true, values: { 'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()) } }</code> to <code translate="no" dir="ltr">@rollup/plugin-replace</code>.</p></li> </ul> <p><strong>Option 2: Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code></strong></p> <p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;FirebaseCrashlytics&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
 <pre data-language="">// src/App.tsx
 import React from 'react';
 import { FirebaseCrashlytics } from '@firebase/crashlytics/react';
@@ -225,7 +308,56 @@ export default function App() {
   );
 }
 </pre></section> <section><p class="_code-tab"><strong>React Router (v6+)</strong></p>
-<p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;CrashlyticsRoutes&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
+<p><strong>Option 1 <em>(recommended)</em>: Define <code translate="no" dir="ltr">process.env.CRASHLYTICS_APP_VERSION</code> at build time</strong></p> <p>Configure your bundler to replace <code translate="no" dir="ltr">'process.env.CRASHLYTICS_APP_VERSION'</code> with a <code translate="no" dir="ltr">JSON.stringify(...)</code> string literal at build time:</p> <ul> <li>
+<p><strong>Vite (<code translate="no" dir="ltr">vite.config.ts</code>)</strong>:</p> 
+<pre data-language="">// vite.config.ts
+import { execSync } from 'node:child_process';
+import { defineConfig } from 'vite';
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+export default defineConfig({
+  define: {
+    'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+  },
+  // ... rest of your Vite configuration
+});
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">vite dev</code> pre-bundles dependencies into <code translate="no" dir="ltr">node_modules/.vite/deps</code> and doesn't re-run <code translate="no" dir="ltr">define</code> across restarts unless <code translate="no" dir="ltr">vite --force</code> is used. For dev-server version updates, run <code translate="no" dir="ltr">vite --force</code> or pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">crashlyticsOptions</code> (Option 2).</span></aside>
+</li> <li>
+<p><strong>Webpack (<code translate="no" dir="ltr">webpack.config.js</code>)</strong>:</p> 
+<pre data-language="">// webpack.config.js
+const { execSync } = require('node:child_process');
+const webpack = require('webpack');
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+module.exports = {
+  plugins: [
+    new webpack.DefinePlugin({
+      'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+    }),
+  ],
+  // ... rest of your Webpack configuration
+};
+</pre>
+</li> <li><p><strong>Rollup (<code translate="no" dir="ltr">rollup.config.js</code>)</strong>: Pass <code translate="no" dir="ltr">{ preventAssignment: true, values: { 'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()) } }</code> to <code translate="no" dir="ltr">@rollup/plugin-replace</code>.</p></li> </ul> <p><strong>Option 2: Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code></strong></p> <p>Pass <code translate="no" dir="ltr">crashlyticsOptions</code> with <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">&lt;CrashlyticsRoutes&gt;</code> in <code translate="no" dir="ltr">src/App.tsx</code>:</p> 
 <pre data-language="">// src/App.tsx
 import React from 'react';
 import { BrowserRouter, Route } from 'react-router-dom';
@@ -254,7 +386,56 @@ export default function App() {
   );
 }
 </pre></section> <section><p class="_code-tab"><strong>TanStack Router</strong></p>
-<p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code>:</p> 
+<p><strong>Option 1 <em>(recommended)</em>: Define <code translate="no" dir="ltr">process.env.CRASHLYTICS_APP_VERSION</code> at build time</strong></p> <p>Configure your bundler to replace <code translate="no" dir="ltr">'process.env.CRASHLYTICS_APP_VERSION'</code> with a <code translate="no" dir="ltr">JSON.stringify(...)</code> string literal at build time:</p> <ul> <li>
+<p><strong>Vite (<code translate="no" dir="ltr">vite.config.ts</code>)</strong>:</p> 
+<pre data-language="">// vite.config.ts
+import { execSync } from 'node:child_process';
+import { defineConfig } from 'vite';
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+export default defineConfig({
+  define: {
+    'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+  },
+  // ... rest of your Vite configuration
+});
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">vite dev</code> pre-bundles dependencies into <code translate="no" dir="ltr">node_modules/.vite/deps</code> and doesn't re-run <code translate="no" dir="ltr">define</code> across restarts unless <code translate="no" dir="ltr">vite --force</code> is used. For dev-server version updates, run <code translate="no" dir="ltr">vite --force</code> or pass <code translate="no" dir="ltr">appVersion</code> to <code translate="no" dir="ltr">getCrashlytics</code> (Option 2).</span></aside>
+</li> <li>
+<p><strong>Webpack (<code translate="no" dir="ltr">webpack.config.js</code>)</strong>:</p> 
+<pre data-language="">// webpack.config.js
+const { execSync } = require('node:child_process');
+const webpack = require('webpack');
+
+const getAppVersion = () =&gt; {
+  try {
+    // Replace with your app version logic
+    return execSync('git rev-parse HEAD').toString().trim();
+  } catch {
+    // Version may not be available in some build environments
+    return 'unknown';
+  }
+};
+
+module.exports = {
+  plugins: [
+    new webpack.DefinePlugin({
+      'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()),
+    }),
+  ],
+  // ... rest of your Webpack configuration
+};
+</pre>
+</li> <li><p><strong>Rollup (<code translate="no" dir="ltr">rollup.config.js</code>)</strong>: Pass <code translate="no" dir="ltr">{ preventAssignment: true, values: { 'process.env.CRASHLYTICS_APP_VERSION': JSON.stringify(getAppVersion()) } }</code> to <code translate="no" dir="ltr">@rollup/plugin-replace</code>.</p></li> </ul> <p><strong>Option 2: Pass <code translate="no" dir="ltr">appVersion</code> in <code translate="no" dir="ltr">CrashlyticsOptions</code></strong></p> <p>Pass a <code translate="no" dir="ltr">CrashlyticsOptions</code> object with <code translate="no" dir="ltr">appVersion</code> as the second argument to <code translate="no" dir="ltr">getCrashlytics</code>:</p> 
 <pre data-language="">import { recordError, getCrashlytics } from '@firebase/crashlytics';
 import { app } from './lib/firebase'; // Shared initialization script
 

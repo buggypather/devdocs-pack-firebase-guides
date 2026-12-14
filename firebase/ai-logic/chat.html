@@ -202,8 +202,8 @@ var chat = model.StartChat(history);
 // To generate text output, call SendMessageAsync and pass in the message
 var response = await chat.SendMessageAsync("How many paws are in my house?");
 UnityEngine.Debug.Log(response.Text ?? "No text in response.");
-</pre></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. </p> <h2 id="iterative-image-editing">Iterate and edit images using multi-turn chat</h2> 
-<table class="orange"> <tr class="alt"> <td> <em>Before trying this sample, complete the <a href="#before-you-begin">Before you begin</a> section of this guide to set up your project and app.<br> <strong>In that section, you'll also click a button for your chosen Gemini API provider so that you see provider-specific content on this page</strong>.</em> </td> </tr> </table> <aside class="special"><strong>Important:</strong><span> Image output is supported by the Gemini Nano Banana models (like <code translate="no" dir="ltr">gemini-nano-banana-2.1</code>), but it's <em>not</em> supported by the general-use Gemini models (like <code translate="no" dir="ltr">gemini-4-hydrogen</code> and <code translate="no" dir="ltr">gemini-3.8-flash</code>).</span></aside> <p>Using multi-turn chat, you can iterate with a Gemini Nano Banana model on the images that it generates or that you supply.</p> <p>Create a <code translate="no" dir="ltr">GenerativeModel</code> instance, include the response modality of <code translate="no" dir="ltr">IMAGE</code> in your model configuration, and call <code translate="no" dir="ltr">startChat()</code> and <code translate="no" dir="ltr">sendMessage()</code> to send new user messages.</p> <aside class="special"><strong>Important:</strong><span> If you're not familiar with the chat capability of the SDKs, we recommend reviewing the <a href="chat#chat-prompt">text-only chat example</a>.</span></aside><div> <section><p class="_code-tab"><strong>Swift</strong></p>
+</pre></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. To manage latency and cost, also learn how to set a <a href="thinking#control-thinking-amount">thinking level</a>. </p> <h2 id="iterative-image-editing">Iterate and edit images using multi-turn chat</h2> 
+<table class="orange"> <tr class="alt"> <td> <em>Before trying this sample, complete the <a href="#before-you-begin">Before you begin</a> section of this guide to set up your project and app.<br> <strong>In that section, you'll also click a button for your chosen Gemini API provider so that you see provider-specific content on this page</strong>.</em> </td> </tr> </table> <aside class="special"><strong>Important:</strong><span> Image output is supported by the Gemini Nano Banana models (like <code translate="no" dir="ltr">gemini-nano-banana-3</code>), but it's <em>not</em> supported by the general-use Gemini models (like <code translate="no" dir="ltr">gemini-4-hydrogen</code> and <code translate="no" dir="ltr">gemini-3.8-flash</code>).</span></aside> <p>Using multi-turn chat, you can iterate with a Gemini Nano Banana model on the images that it generates or that you supply.</p> <p>Create a <code translate="no" dir="ltr">GenerativeModel</code> instance, include the response modality of <code translate="no" dir="ltr">IMAGE</code> in your model configuration, and call <code translate="no" dir="ltr">startChat()</code> and <code translate="no" dir="ltr">sendMessage()</code> to send new user messages. Keep all turns of a chat session on the same model (thought signatures from <code translate="no" dir="ltr">gemini-nano-banana-3</code> aren't compatible with earlier Nano Banana models).</p> <aside class="special"><strong>Important:</strong><span> If you're not familiar with the chat capability of the SDKs, we recommend reviewing the <a href="chat#chat-prompt">text-only chat example</a>.</span></aside><div> <section><p class="_code-tab"><strong>Swift</strong></p>
 
 <pre data-language="swift">
 import FirebaseAILogic
@@ -211,7 +211,7 @@ import FirebaseAILogic
 // Initialize the Gemini Developer API backend service.
 // Create a `GenerativeModel` instance with a Gemini model that supports image output.
 let model = FirebaseAI.firebaseAI(backend: .googleAI()).generativeModel(
-  modelName: "gemini-nano-banana-2.1",
+  modelName: "gemini-nano-banana-3",
   // Configure the model to respond with images only.
   generationConfig: GenerationConfig(responseModalities: [.image])
 )
@@ -251,7 +251,7 @@ guard let followUpUIImage = UIImage(data: followUpInlineDataPart.data) else {
 // Initialize the Gemini Developer API backend service.
 // Create a `GenerativeModel` instance with a Gemini model that supports image output.
 val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
-    modelName = "gemini-nano-banana-2.1",
+    modelName = "gemini-nano-banana-3",
     // Configure the model to respond with images only.
     generationConfig = generationConfig {
 responseModalities = listOf(ResponseModality.IMAGE) }
@@ -286,7 +286,7 @@ generatedImageAsBitmap = response
 // Initialize the Gemini Developer API backend service.
 // Create a `GenerativeModel` instance with a Gemini model that supports image output.
 GenerativeModel ai = FirebaseAI.getInstance(GenerativeBackend.googleAI()).generativeModel(
-    "gemini-nano-banana-2.1",
+    "gemini-nano-banana-3",
     // Configure the model to respond with images only.
     new GenerationConfig.Builder()
         .setResponseModalities(Arrays.asList(ResponseModality.IMAGE))
@@ -370,7 +370,7 @@ const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
 
 // Create a `GenerativeModel` instance with a model that supports your use case
 const model = getGenerativeModel(ai, {
-  model: "gemini-nano-banana-2.1",
+  model: "gemini-nano-banana-3",
   // Configure the model to respond with images only.
   generationConfig: {
     responseModalities: [ResponseModality.IMAGE],
@@ -442,7 +442,7 @@ await Firebase.initializeApp(
 // Initialize the Gemini Developer API backend service.
 // Create a `GenerativeModel` instance with a Gemini model that supports image output.
 final model = FirebaseAI.googleAI().generativeModel(
-  model: 'gemini-nano-banana-2.1',
+  model: 'gemini-nano-banana-3',
   // Configure the model to respond with images only.
   generationConfig: GenerationConfig(responseModalities: [ResponseModalities.image]),
 );
@@ -493,7 +493,7 @@ using Firebase.AI;
 // Initialize the Gemini Developer API backend service.
 // Create a `GenerativeModel` instance with a Gemini model that supports image output.
 var model = FirebaseAI.GetInstance(FirebaseAI.Backend.GoogleAI()).GetGenerativeModel(
-  modelName: "gemini-nano-banana-2.1",
+  modelName: "gemini-nano-banana-3",
   // Configure the model to respond with images only.
   generationConfig: new GenerationConfig(
     responseModalities: new[] { ResponseModality.Image })
@@ -516,7 +516,7 @@ var response = await chat.SendMessageAsync(new [] { prompt, image });
 // Inspect the returned image
 var imageParts = response.Candidates.First().Content.Parts
                          .OfType&lt;ModelContent.InlineDataPart&gt;()
-                         .Where(part =&gt; part.MimeType == "image/png");
+                         .Where(part =&gt; part.MimeType.StartsWith("image/"));
 // Load the image into a Unity Texture2D object
 UnityEngine.Texture2D texture2D = new(2, 2);
 if (texture2D.LoadImage(imageParts.First().Data.ToArray())) {
@@ -529,7 +529,7 @@ var followUpResponse = await chat.SendMessageAsync("But make it old-school line 
 // Inspect the returned image
 var followUpImageParts = followUpResponse.Candidates.First().Content.Parts
                          .OfType&lt;ModelContent.InlineDataPart&gt;()
-                         .Where(part =&gt; part.MimeType == "image/png");
+                         .Where(part =&gt; part.MimeType.StartsWith("image/"));
 // Load the image into a Unity Texture2D object
 UnityEngine.Texture2D followUpTexture2D = new(2, 2);
 if (followUpTexture2D.LoadImage(followUpImageParts.First().Data.ToArray())) {
@@ -750,7 +750,7 @@ await foreach (var response in responseStream) {
     UnityEngine.Debug.Log(response.Text);
   }
 }
-</pre></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. </p>  <p><br></p> <hr class="full-width"> <h2 id="what-else-can-you-do">What else can you do?</h2> <ul> <li> Learn how to <a href="count-tokens">count tokens</a> before sending long prompts to the model. </li> <li> <a href="solutions/cloud-storage">Set up Cloud Storage for Firebase</a> so that you can include large files in your multimodal requests and have a more managed solution for providing files in prompts. Files can include images, PDFs, video, and audio. </li> <li> Start thinking about preparing for production (see the <a href="production-checklist">production checklist</a>): <ul> <li> <a href="app-check">Enforce Firebase App Check</a> <em>as early as possible</em> to help protect the Gemini API from abuse by unauthorized clients. </li> <li> Use <a href="change-model-name-remotely">Firebase Remote Config</a> or <a href="server-prompt-templates/get-started">server prompt templates</a> so that you can make on-demand changes to configurations for your AI feature (like model name) without releasing a new version of your app. </li> </ul> </li> </ul> 
+</pre></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. To manage latency and cost, also learn how to set a <a href="thinking#control-thinking-amount">thinking level</a>. </p>  <p><br></p> <hr class="full-width"> <h2 id="what-else-can-you-do">What else can you do?</h2> <ul> <li> Learn how to <a href="count-tokens">count tokens</a> before sending long prompts to the model. </li> <li> <a href="solutions/cloud-storage">Set up Cloud Storage for Firebase</a> so that you can include large files in your multimodal requests and have a more managed solution for providing files in prompts. Files can include images, PDFs, video, and audio. </li> <li> Start thinking about preparing for production (see the <a href="production-checklist">production checklist</a>): <ul> <li> <a href="app-check">Enforce Firebase App Check</a> <em>as early as possible</em> to help protect the Gemini API from abuse by unauthorized clients. </li> <li> Use <a href="change-model-name-remotely">Firebase Remote Config</a> or <a href="server-prompt-templates/get-started">server prompt templates</a> so that you can make on-demand changes to configurations for your AI feature (like model name) without releasing a new version of your app. </li> </ul> </li> </ul> 
 <h4 id="try-capabilities-of-gemini-api">Try out other capabilities</h4> <ul> <li> Generate text from <a href="generate-text">text-only prompts</a>. </li> <li> Generate text by prompting with various file types, like <a href="analyze-images">images</a>, <a href="analyze-documents">PDFs</a>, <a href="analyze-video">video</a>, and <a href="analyze-audio">audio</a>. </li> <li> <a href="generate-structured-output">Generate structured output (like JSON)</a> from both text and multimodal prompts. </li> <li> <a href="generate-images-gemini">Generate and edit images</a> from both text and multimodal prompts. </li> <li> Use tools (like <a href="function-calling">function calling</a> and Grounding with <a href="grounding-google-search">Google Search</a> or <a href="grounding-google-maps">Google Maps</a>) to connect a Gemini model to other parts of your app and external systems and information. </li> </ul> 
 <h4 id="next-steps-control-content-generation">Learn how to control content generation</h4> <ul> <li> <a href="prompt-design">Understand prompt design</a>, including best practices, strategies, and example prompts. </li> <li> <a href="model-parameters">Configure model parameters</a> like max output tokens, the probability of repeated output tokens, etc. </li> <li> <a href="safety-settings">Use safety settings</a> to adjust the likelihood of getting responses that may be considered harmful. </li> </ul> You can also experiment with prompts and model configurations and even get a generated code snippet using <a href="https://aistudio.google.com" class="external">Google AI Studio</a>. 
 <h4 id="next-steps-gemini-models">Learn more about the supported models</h4> Learn about the <a href="models">models available for various use cases</a> and their <a href="quotas">quotas</a> and <a href="pricing">pricing</a>. <p><br></p> <p><a class="button button-primary" href="feedback">Give feedback about your experience with Firebase AI Logic</a></p> <p><br></p> <div class="_attribution">

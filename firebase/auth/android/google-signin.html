@@ -3,7 +3,7 @@
 
 <pre>dependencies {
     // Import the BoM for the Firebase platform
-    implementation(platform("com.google.firebase:firebase-bom:35.2.0"))
+    implementation(platform("com.google.firebase:firebase-bom:35.3.0"))
 
     // Add the dependency for the Firebase Authentication library
     // When using the BoM, you don't specify versions in Firebase library dependencies
@@ -26,7 +26,15 @@
 </li>
 <li>Enable Google as a sign-in provider for your Firebase project: <ol> <li> In the Firebase console, go to <b>Security</b> &gt; <a href="https://console.firebase.google.com/project/_/authentication/" class="external"><b>Authentication</b></a>. </li> <li> In the <b>Sign-in method</b> tab, enable the <b>Google</b> sign-in provider. </li> <li> Click <b>Save</b>. </li> </ol> <aside class="note"><b>Tip:</b> If you prefer to use the <a href="../../cli">Firebase CLI</a>, run <code translate="no" dir="ltr">firebase init auth</code> to configure authentication providers, and then run <code translate="no" dir="ltr">firebase deploy --only auth</code> to deploy the changes to your project. </aside> </li> <li>
 <p>Update your Firebase config file.</p> <ol> <li><p>When prompted in the Firebase console, download the updated Firebase config file (<code translate="no" dir="ltr">google-services.json</code>), which now contains the OAuth client information required for Google sign-in.</p></li> <li><p>Move this updated config file into your Android Studio project, <em>replacing</em> the now-outdated corresponding config file. (See <a href="../../android/setup#add-config-file">Add Firebase to your Android project</a>.)</p></li> </ol>
-</li> </ol> <h2 id="authenticate_with_firebase">Authenticate with Firebase</h2> <ol> <li>Integrate Sign in with Google into your app by following the steps in the <a href="https://developer.android.com/identity/sign-in/credential-manager-siwg" class="external">Credential Manager documentation</a>. Here are the high-level instructions: <ol> <li>Instantiate a Google sign in request using <code translate="no" dir="ltr">GetGoogleIdOption</code>. Then, create the Credential Manager request using <code translate="no" dir="ltr">GetCredentialRequest</code>: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
+</li> </ol> <h2 id="authenticate_with_firebase">Authenticate with Firebase</h2> <ol> <li>Integrate Sign in with Google into your app by following the steps in the <a href="https://developer.android.com/identity/sign-in/credential-manager-siwg" class="external">Credential Manager documentation</a>. Here are the high-level instructions: <ol> <li>Declare <code translate="no" dir="ltr">CredentialManager</code> in your sign-in activity and initialize it in its <code translate="no" dir="ltr">onCreate</code> method: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
+<pre data-language="kotlin">private lateinit var credentialManager: CredentialManager
+// ...
+// Initialize Credential Manager
+credentialManager = CredentialManager.create(baseContext)</pre> </section> <section> <p class="_code-tab"><strong>Java (Android)</strong></p> 
+<pre data-language="java">private CredentialManager credentialManager;
+// ...
+// Initialize Credential Manager
+credentialManager = CredentialManager.create(getBaseContext());</pre> </section> </div> </li> <li>Instantiate a Google sign in request using <code translate="no" dir="ltr">GetGoogleIdOption</code>. Then, create the Credential Manager request using <code translate="no" dir="ltr">GetCredentialRequest</code>: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
 <pre data-language="kotlin">// Instantiate a Google sign-in request
 val googleIdOption = GetGoogleIdOption.Builder()
     // Your server's client ID, not your Android client ID.
@@ -48,7 +56,36 @@ GetGoogleIdOption googleIdOption = new GetGoogleIdOption.Builder()
 // Create the Credential Manager request
 GetCredentialRequest request = new GetCredentialRequest.Builder()
         .addCredentialOption(googleIdOption)
-        .build();</pre> </section> </div> <p>In the request above, you must pass your "server" client ID to the <code translate="no" dir="ltr">setServerClientId</code> method. To find the OAuth 2.0 client ID: </p> <ol> <li>Open the <a href="https://console.cloud.google.com/apis/credentials" class="external"><b>Credentials</b> page</a> in the Google Cloud console.</li> <li>The <b>Web application</b> type client ID is your backend server's OAuth 2.0 client ID.</li> </ol> </li> <li>Check that after you integrate Sign in with Google, your sign-in activity has code similar to the following: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
+        .build();</pre> </section> </div> <p>In the request above, you must pass your "server" client ID to the <code translate="no" dir="ltr">setServerClientId</code> method. To find the OAuth 2.0 client ID: </p> <ol> <li>Open the <a href="https://console.cloud.google.com/apis/credentials" class="external"><b>Credentials</b> page</a> in the Google Cloud console.</li> <li>The <b>Web application</b> type client ID is your backend server's OAuth 2.0 client ID.</li> </ol> </li> <li>Launch the Credential Manager UI with the request and pass the returned credential to your sign-in handler: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
+<pre data-language="kotlin">val activityContext = this
+lifecycleScope.launch {
+    try {
+        val result = credentialManager.getCredential(
+            context = activityContext,
+            request = request
+        )
+        handleSignIn(result.credential)
+    } catch (e: GetCredentialException) {
+        Log.e(TAG, "Couldn't retrieve user's credentials: ${e.localizedMessage}")
+    }
+}</pre> </section> <section> <p class="_code-tab"><strong>Java (Android)</strong></p> 
+<pre data-language="java">credentialManager.getCredentialAsync(
+        this,
+        request,
+        new CancellationSignal(),
+        ContextCompat.getMainExecutor(this),
+        new CredentialManagerCallback&lt;GetCredentialResponse, GetCredentialException&gt;() {
+            @Override
+            public void onResult(GetCredentialResponse result) {
+                handleSignIn(result.getCredential());
+            }
+
+            @Override
+            public void onError(GetCredentialException e) {
+                Log.e(TAG, "Couldn't retrieve user's credentials: " + e.getLocalizedMessage());
+            }
+        }
+);</pre> </section> </div> </li> <li>Check that after you integrate Sign in with Google, your sign-in activity has code similar to the following: <div class="ds-selector-tabs"> <section> <p class="_code-tab"><strong>Kotlin (Android)</strong></p> 
 <pre data-language="kotlin">private fun handleSignIn(credential: Credential) {
     // Check if credential is of type Google ID
     if (credential is CustomCredential &amp;&amp; credential.type == TYPE_GOOGLE_ID_TOKEN_CREDENTIAL) {
