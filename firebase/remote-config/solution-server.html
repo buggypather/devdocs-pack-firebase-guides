@@ -71,18 +71,24 @@ npm install firebase-admin@latest @google-cloud/vertexai --save
 </pre>
 </li> </ol> <aside class="tip"><strong>Tip:</strong><span> If you plan to use multiple terminal windows for this session, consider adding <code translate="no" dir="ltr">GOOGLE_APPLICATION_CREDENTIALS</code> as a system variable.</span></aside> <h3 id="implementation-create-function">Step 4: Create the function</h3> <p>In this step, you'll construct a function that handles user input and generates AI-powered responses. You'll combine multiple code snippets to build a comprehensive function that initializes the Admin SDK and Agent Platform Gemini API (formerly Vertex AI), configures default parameters using Remote Config, fetches the latest Remote Config parameters, processes user input, and streams a response back to the user.</p> <aside class="special"><strong>Important:</strong><span> The code for this function is provided in multiple snippets. You must combine them all into a single <code translate="no" dir="ltr">index.js</code> file before running the function.</span></aside> <ol> <li>In your codebase, open <code translate="no" dir="ltr">functions/index.js</code> in a text editor or IDE.</li> <li>
 <p>Delete the existing content and then add the Admin SDK, Remote Config, and the Agent Platform SDK and initialize the app by pasting the following code into the file:</p> 
-<pre>const { onRequest } = require("firebase-functions/https");
-const { requiresRole, requiresAPI } = require("firebase-functions");
+<pre>const {onRequest} = require("firebase-functions/https");
+const {requiresRole, requiresAPI} = require("firebase-functions");
 const logger = require("firebase-functions/logger");
 
-const { initializeApp } = require("firebase-admin/app");
-const { VertexAI } = require('@google-cloud/vertexai');
-const { getRemoteConfig } = require("firebase-admin/remote-config");
+const {initializeApp} = require("firebase-admin/app");
+const {VertexAI} = require("@google-cloud/vertexai");
+const {getRemoteConfig} = require("firebase-admin/remote-config");
 
 requiresRole("roles/aiplatform.user");
 requiresRole("roles/cloudconfig.viewer");
-requiresAPI("aiplatform.googleapis.com", "Needed to query Vertex AI Gemini models");
-requiresAPI("firebaseremoteconfig.googleapis.com", "Needed to fetch server-side Remote Config templates");
+requiresAPI(
+  "aiplatform.googleapis.com",
+  "Needed to query Vertex AI Gemini models",
+);
+requiresAPI(
+  "firebaseremoteconfig.googleapis.com",
+  "Needed to fetch server-side Remote Config templates",
+);
 
 // Set and check environment variables.
 const project = process.env.GCLOUD_PROJECT;
@@ -94,64 +100,67 @@ const app = initializeApp();
 <p>Configure default values that your function will use if it can't connect to the Remote Config server. This solution configures <code translate="no" dir="ltr">textModel</code>, <code translate="no" dir="ltr">generationConfig</code>, <code translate="no" dir="ltr">safetySettings</code>, <code translate="no" dir="ltr">textPrompt</code>, and <code translate="no" dir="ltr">location</code> as Remote Config parameters that correspond with Remote Config parameters that you'll configure further on in this guide. For more information about these parameters, see <a href="https://cloud.google.com/nodejs/docs/reference/aiplatform/latest">Vertex AI Node.js client</a>.</p> <p>Optionally, you can also configure a parameter to control whether or not you access the Agent Platform Gemini API (formerly Vertex AI) (in this example, a parameter called <code translate="no" dir="ltr">vertex_enabled</code>). This setup can be useful when testing your function. In the following code snippets, this value is set to <code translate="no" dir="ltr">false</code>, which will skip using Agent Platform while you test basic function deployment. Setting it to <code translate="no" dir="ltr">true</code> will invoke the Agent Platform Gemini API (formerly Vertex AI).</p> 
 <pre>// Define default (fallback) parameter values for Remote Config.
 const defaultConfig = {
-
   // Default values for Vertex AI.
   model_name: "gemini-1.5-flash-002",
-  generation_config: [{
-    "stopSequences": [], "temperature": 0.7,
-    "maxOutputTokens": 64, "topP": 0.1, "topK": 20
-  }],
-  prompt: "I'm a developer who wants to learn about Firebase and you are a \
+  generation_config: [
+    {
+      stopSequences: [],
+      temperature: 0.7,
+      maxOutputTokens: 64,
+      topP: 0.1,
+      topK: 20,
+    },
+  ],
+  prompt:
+    "I'm a developer who wants to learn about Firebase and you are a \
     helpful assistant who knows everything there is to know about Firebase!",
-  safety_settings: [{
-    "category":
-      "HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT",
-    "threshold": "HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE"
-  }],
-  location: 'us-central1',
+  safety_settings: [
+    {
+      category: "HarmCategory.HARM_CATEGORY_DANGEROUS_CONTENT",
+      threshold: "HarmBlockThreshold.BLOCK_MEDIUM_AND_ABOVE",
+    },
+  ],
+  location: "us-central1",
 
   // Disable Vertex AI Gemini API access for testing.
-  vertex_enabled: false
+  vertex_enabled: false,
 };
 </pre>
 </li> <li>
 <p>Create the function and set up <a href="server">server-side Remote Config</a>:</p> 
 <pre>// Export the function.
 exports.generateWithVertex = onRequest(async (request, response) =&gt; {
-
   try {
-
     // Set up Remote Config.
     const rc = getRemoteConfig(app);
 
     // Get the Remote Config template and assign default values.
     const template = await rc.getServerTemplate({
-      defaultConfig: defaultConfig
+      defaultConfig: defaultConfig,
     });
 
     // Add the template evaluation to a constant.
     const config = template.evaluate();
 
     // Obtain values from Remote Config.
-    const textModel = config.getString("model_name") ||
-        defaultConfig.model_name;
+    const textModel =
+      config.getString("model_name") || defaultConfig.model_name;
     const textPrompt = config.getString("prompt") || defaultConfig.prompt;
-    const generationConfig = config.getString("generation_config") ||
-        defaultConfig.generation_config;
-    const safetySettings = config.getString("safety_settings") ||
-        defaultConfig.safety_settings;
-    const location = config.getString("location") ||
-        defaultConfig.location;
-    const vertexEnabled = config.getBoolean("is_vertex_enabled") ||
-        defaultConfig.vertex_enabled;
+    const generationConfig =
+      config.getString("generation_config") || defaultConfig.generation_config;
+    const safetySettings =
+      config.getString("safety_settings") || defaultConfig.safety_settings;
+    const location = config.getString("location") || defaultConfig.location;
+    const vertexEnabled =
+      config.getBoolean("is_vertex_enabled") || defaultConfig.vertex_enabled;
 </pre>
 </li> <li>
 <p>Set up Agent Platform and add the chat and response logic:</p> 
-<pre>  // Allow user input.
-  const userInput = request.query.prompt || '';
+<pre>    // Allow user input.
+    const userInput = request.query.prompt || "";
 
-  // Instantiate Vertex AI.
-    const vertex_ai = new VertexAI({ project: project, location: location });
+    // Instantiate Vertex AI.
+    const vertex_ai = new VertexAI({project: project, location: location});
     const generativeModel = vertex_ai.getGenerativeModel({
       model: textModel,
       safety_settings: safetySettings,
@@ -162,22 +171,32 @@ exports.generateWithVertex = onRequest(async (request, response) =&gt; {
     const chatInput = textPrompt + " " + userInput;
 
     if (!chatInput) {
-      return res.status(400).send('Missing text prompt');
+      return res.status(400).send("Missing text prompt");
     }
     // If vertexEnabled isn't true, do not send queries to Vertex AI.
     if (vertexEnabled !== true) {
       response.status(200).send({
-        message: "Vertex AI call skipped. Vertex is not enabled."
+        message: "Vertex AI call skipped. Vertex is not enabled.",
       });
       return;
     }
 
-    logger.log("\nRunning with model ", textModel, ", prompt: ", textPrompt,
-      ", generationConfig: ", generationConfig, ", safetySettings: ",
-      safetySettings, " in ", location, "\n");
+    logger.log(
+      "\nRunning with model ",
+      textModel,
+      ", prompt: ",
+      textPrompt,
+      ", generationConfig: ",
+      generationConfig,
+      ", safetySettings: ",
+      safetySettings,
+      " in ",
+      location,
+      "\n",
+    );
 
-    const result = await generativeModel.generateContentStream(chatInput); 
-    response.writeHead(200, { 'Content-Type': 'text/plain' });
+    const result = await generativeModel.generateContentStream(chatInput);
+    response.writeHead(200, {"Content-Type": "text/plain"});
 
     for await (const item of result.stream) {
       const chunk = item.candidates[0].content.parts[0].text;
@@ -186,10 +205,9 @@ exports.generateWithVertex = onRequest(async (request, response) =&gt; {
     }
 
     response.end();
-
   } catch (error) {
     logger.error(error);
-    response.status(500).send('Internal server error');
+    response.status(500).send("Internal server error");
   }
 });
 </pre>

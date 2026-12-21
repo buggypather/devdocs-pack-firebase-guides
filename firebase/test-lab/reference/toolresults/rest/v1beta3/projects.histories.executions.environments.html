@@ -1,0 +1,84 @@
+<h1>REST Resource: projects.histories.executions.environments</h1> <meta itemprop="name" content="projects.histories.executions.environments"> <meta itemprop="path" content="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.environments"> <section id="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.environments"> <ul class="toc"> <li>
+<a href="#Environment">Resource: Environment</a> <ul> <li><a href="#Environment.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#ShardSummary">ShardSummary</a> <ul> <li><a href="#ShardSummary.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#StepSummary">StepSummary</a></li> <li>
+<a href="#MergedResult">MergedResult</a> <ul> <li><a href="#MergedResult.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#ResultsStorage">ResultsStorage</a> <ul> <li><a href="#ResultsStorage.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#METHODS_SUMMARY">Methods</a></li> </ul> <section id="Environment"> <h2 id="resource:-environment">Resource: Environment</h2> <section id="Environment.description"> <p>An Environment represents the set of test runs (Steps) from the parent Execution that are configured with the same set of dimensions (Model, Version, Locale, and Orientation). Multiple such runs occur particularly because of features like sharding (splitting up a test suite to run in parallel across devices) and reruns (running a test multiple times to check for different outcomes).</p> </section> <section id="Environment.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "projectId": string,
+  "historyId": string,
+  "executionId": string,
+  "environmentId": string,
+  "dimensionValue": {
+    string: string,
+    ...
+  },
+  "displayName": string,
+  "creationTime": {
+    object (Timestamp)
+  },
+  "completionTime": {
+    object (Timestamp)
+  },
+  "shardSummaries": [
+    {
+      object (ShardSummary)
+    }
+  ],
+  "environmentResult": {
+    object (MergedResult)
+  },
+  "resultsStorage": {
+    object (ResultsStorage)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="Environment.FIELDS"> <table class="properties responsive fixed" id="Environment.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="Environment.FIELDS.project_id"> <td><code translate="no" dir="ltr">projectId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Output only. A Project id.</p> </td> </tr> <tr id="Environment.FIELDS.history_id"> <td><code translate="no" dir="ltr">historyId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Output only. A History id.</p> </td> </tr> <tr id="Environment.FIELDS.execution_id"> <td><code translate="no" dir="ltr">executionId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Output only. An Execution id.</p> </td> </tr> <tr id="Environment.FIELDS.environment_id"> <td><code translate="no" dir="ltr">environmentId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Output only. An Environment id.</p> </td> </tr> <tr id="Environment.FIELDS.dimension_value"> <td><code translate="no" dir="ltr">dimensionValue</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">map (key: string, value: string)</code></p> <p>Dimension values describing the environment. Dimension values always consist of "Model", "Version", "Locale", and "Orientation".</p> <ul> <li>In response: always set</li> <li>In create request: always set</li> <li>In update request: never set</li> </ul>
+<p>An object containing a list of <code translate="no" dir="ltr">"key": value</code> pairs. Example: <code translate="no" dir="ltr">{ "name": "wrench", "mass": "1.3kg", "count": "3" }</code>.</p> </td> </tr> <tr id="Environment.FIELDS.display_name"> <td><code translate="no" dir="ltr">displayName</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A short human-readable name to display in the UI. Maximum of 100 characters. For example: Nexus 5, API 27.</p> </td> </tr> <tr id="Environment.FIELDS.creation_time_json"> <td><code translate="no" dir="ltr">creationTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>Output only. The time when the Environment was created.</p> </td> </tr> <tr id="Environment.FIELDS.completion_time_json"> <td><code translate="no" dir="ltr">completionTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>Output only. The time when the Environment status was set to complete.</p>
+<p>This value will be set automatically when state transitions to COMPLETE.</p> </td> </tr> <tr id="Environment.FIELDS.shard_summaries"> <td><code translate="no" dir="ltr">shardSummaries[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.environments#ShardSummary">ShardSummary</a></code>)</code></p> <p>Output only. Summaries of shards.</p>
+<p>Only one shard will present unless sharding feature is enabled in TestExecutionService.</p> </td> </tr> <tr id="Environment.FIELDS.environment_result"> <td><code translate="no" dir="ltr">environmentResult</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.environments#MergedResult">MergedResult</a></code>)</code></p> <p>Merged result of the environment.</p> </td> </tr> <tr id="Environment.FIELDS.results_storage"> <td><code translate="no" dir="ltr">resultsStorage</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.environments#ResultsStorage">ResultsStorage</a></code>)</code></p> <p>The location where output files are stored in the user bucket.</p> </td> </tr> </tbody> </table> </section> </section> <section id="ShardSummary"> <h2 id="shardsummary">ShardSummary</h2> <section id="ShardSummary.description"> <p>Result summary for a shard in an environment.</p> </section> <section id="ShardSummary.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "runs": [
+    {
+      object (StepSummary)
+    }
+  ],
+  "shardResult": {
+    object (MergedResult)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="ShardSummary.FIELDS"> <table class="properties responsive fixed" id="ShardSummary.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="ShardSummary.FIELDS.runs"> <td><code translate="no" dir="ltr">runs[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.environments#StepSummary">StepSummary</a></code>)</code></p> <p>Summaries of the steps belonging to the shard.</p>
+<p>With flaky_test_attempts enabled from TestExecutionService, more than one run (Step) can present. And the runs will be sorted by multistepNumber.</p> </td> </tr> <tr id="ShardSummary.FIELDS.shard_result"> <td><code translate="no" dir="ltr">shardResult</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.environments#MergedResult">MergedResult</a></code>)</code></p> <p>Merged result of the shard.</p> </td> </tr> </tbody> </table> </section> </section> <section id="StepSummary"> <h2 id="stepsummary">StepSummary</h2> <p>This type has no fields.</p> <section id="StepSummary.description"> <p>Lightweight summary of a step within this execution.</p> </section> </section> <section id="MergedResult"> <h2 id="mergedresult">MergedResult</h2> <section id="MergedResult.description"> <p>Merged test result for environment.</p>
+<p>If the environment has only one step (no reruns or shards), then the merged result is the same as the step result. If the environment has multiple shards and/or reruns, then the results of shards and reruns that belong to the same environment are merged into one environment result.</p> </section> <section id="MergedResult.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "state": enum (State),
+  "outcome": {
+    object (Outcome)
+  },
+  "testSuiteOverviews": [
+    {
+      object (TestSuiteOverview)
+    }
+  ]
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="MergedResult.FIELDS"> <table class="properties responsive fixed" id="MergedResult.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="MergedResult.FIELDS.state"> <td><code translate="no" dir="ltr">state</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="state">State</a></code>)</code></p> <p>State of the resource</p> </td> </tr> <tr id="MergedResult.FIELDS.outcome"> <td><code translate="no" dir="ltr">outcome</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="outcome">Outcome</a></code>)</code></p> <p>Outcome of the resource</p> </td> </tr> <tr id="MergedResult.FIELDS.test_suite_overviews"> <td><code translate="no" dir="ltr">testSuiteOverviews[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="testsuiteoverview">TestSuiteOverview</a></code>)</code></p> <p>The combined and rolled-up result of each test suite that was run as part of this environment.</p>
+<p>Combining: When the test cases from a suite are run in different steps (sharding), the results are added back together in one overview. (e.g., if shard1 has 2 failures and shard2 has 1 failure than the overview failureCount = 3).</p>
+<p>Rollup: When test cases from the same suite are run multiple times (flaky), the results are combined (e.g., if testcase1.run1 fails, testcase1.run2 passes, and both testcase2.run1 and testcase2.run2 fail then the overview flakyCount = 1 and failureCount = 1).</p> </td> </tr> </tbody> </table> </section> </section> <section id="ResultsStorage"> <h2 id="resultsstorage">ResultsStorage</h2> <section id="ResultsStorage.description"> <p>The storage for test results.</p> </section> <section id="ResultsStorage.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "resultsStoragePath": {
+    object (FileReference)
+  },
+  "xunitXmlFile": {
+    object (FileReference)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="ResultsStorage.FIELDS"> <table class="properties responsive fixed" id="ResultsStorage.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="ResultsStorage.FIELDS.results_storage_path"> <td><code translate="no" dir="ltr">resultsStoragePath</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="filereference">FileReference</a></code>)</code></p> <p>The root directory for test results.</p> </td> </tr> <tr id="ResultsStorage.FIELDS.xunit_xml_file"> <td><code translate="no" dir="ltr">xunitXmlFile</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="filereference">FileReference</a></code>)</code></p> <p>The path to the Xunit XML file.</p> </td> </tr> </tbody> </table> </section> </section> <section id="METHODS_SUMMARY"> <table class="methods responsive fixed" id="METHODS_SUMMARY-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2"><h2 id="methods">Methods</h2></th> </tr> </thead> <tbody> <tr> <td> <h3 id="get"><code translate="no" dir="ltr"><a href="projects.histories.executions.environments/get">get</a></code></h3>
+</td> <td> Gets an Environment.</td> </tr> <tr> <td> <h3 id="list"><code translate="no" dir="ltr"><a href="projects.histories.executions.environments/list">list</a></code></h3>
+</td> <td> Lists Environments for a given Execution.</td> </tr> </tbody> </table> </section> </section><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.environments" class="_attribution-link">https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.environments</a>
+  </p>
+</div>

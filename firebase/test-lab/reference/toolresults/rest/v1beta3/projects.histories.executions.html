@@ -1,0 +1,167 @@
+<h1>REST Resource: projects.histories.executions</h1> <meta itemprop="name" content="projects.histories.executions"> <meta itemprop="path" content="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions"> <section id="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions"> <ul class="toc"> <li>
+<a href="#Execution">Resource: Execution</a> <ul> <li><a href="#Execution.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#MatrixDimensionDefinition">MatrixDimensionDefinition</a></li> <li>
+<a href="#Specification">Specification</a> <ul> <li><a href="#Specification.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#AndroidTest">AndroidTest</a> <ul> <li><a href="#AndroidTest.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#AndroidAppInfo">AndroidAppInfo</a> <ul> <li><a href="#AndroidAppInfo.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#AndroidInstrumentationTest">AndroidInstrumentationTest</a> <ul> <li><a href="#AndroidInstrumentationTest.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#AndroidRoboTest">AndroidRoboTest</a> <ul> <li><a href="#AndroidRoboTest.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#AndroidTestLoop">AndroidTestLoop</a></li> <li>
+<a href="#IosTest">IosTest</a> <ul> <li><a href="#IosTest.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#IosAppInfo">IosAppInfo</a> <ul> <li><a href="#IosAppInfo.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#IosXcTest">IosXcTest</a> <ul> <li><a href="#IosXcTest.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#IosTestLoop">IosTestLoop</a> <ul> <li><a href="#IosTestLoop.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#IosRoboTest">IosRoboTest</a></li> <li><a href="#METHODS_SUMMARY">Methods</a></li> </ul> <section id="Execution"> <h2 id="resource:-execution">Resource: Execution</h2> <section id="Execution.description"> <p>An Execution represents a collection of Steps. For instance, it could represent: - a mobile test executed across a range of device configurations - a jenkins job with a build step followed by a test step</p>
+<p>The maximum size of an execution message is 1 MiB.</p>
+<p>An Execution can be updated until its state is set to COMPLETE at which point it becomes immutable.</p> </section> <section id="Execution.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "executionId": string,
+  "state": enum (State),
+  "creationTime": {
+    object (Timestamp)
+  },
+  "completionTime": {
+    object (Timestamp)
+  },
+  "outcome": {
+    object (Outcome)
+  },
+  "dimensionDefinitions": [
+    {
+      object (MatrixDimensionDefinition)
+    }
+  ],
+  "specification": {
+    object (Specification)
+  },
+  "testExecutionMatrixId": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="Execution.FIELDS"> <table class="properties responsive fixed" id="Execution.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="Execution.FIELDS.execution_id"> <td><code translate="no" dir="ltr">executionId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A unique identifier within a History for this Execution.</p>
+<p>Returns INVALID_ARGUMENT if this field is set or overwritten by the caller.</p> <ul> <li>In response always set</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Execution.FIELDS.state"> <td><code translate="no" dir="ltr">state</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="state">State</a></code>)</code></p> <p>The initial state is IN_PROGRESS.</p>
+<p>The only legal state transitions is from IN_PROGRESS to COMPLETE.</p>
+<p>A PRECONDITION_FAILED will be returned if an invalid transition is requested.</p>
+<p>The state can only be set to COMPLETE once. A FAILED_PRECONDITION will be returned if the state is set to COMPLETE multiple times.</p>
+<p>If the state is set to COMPLETE, all the in-progress steps within the execution will be set as COMPLETE. If the outcome of the step is not set, the outcome will be set to INCONCLUSIVE.</p> <ul> <li>In response always set</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="Execution.FIELDS.creation_time_json"> <td><code translate="no" dir="ltr">creationTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>The time when the Execution was created.</p>
+<p>This value will be set automatically when executions.create is called.</p> <ul> <li>In response: always set</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Execution.FIELDS.completion_time_json"> <td><code translate="no" dir="ltr">completionTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>The time when the Execution status transitioned to COMPLETE.</p>
+<p>This value will be set automatically when state transitions to COMPLETE.</p> <ul> <li>In response: set if the execution state is COMPLETE.</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Execution.FIELDS.outcome"> <td><code translate="no" dir="ltr">outcome</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="outcome">Outcome</a></code>)</code></p> <p>Classify the result, for example into SUCCESS or FAILURE</p> <ul> <li>In response: present if set by create/update request</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="Execution.FIELDS.dimension_definitions"> <td><code translate="no" dir="ltr">dimensionDefinitions[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#MatrixDimensionDefinition">MatrixDimensionDefinition</a></code>)</code></p> <p>The dimensions along which different steps in this execution may vary. This must remain fixed over the life of the execution.</p>
+<p>Returns INVALID_ARGUMENT if this field is set in an update request.</p>
+<p>Returns INVALID_ARGUMENT if the same name occurs in more than one dimension_definition.</p>
+<p>Returns INVALID_ARGUMENT if the size of the list is over 100.</p> <ul> <li>In response: present if set by create</li> <li>In create request: optional</li> <li>In update request: never set</li> </ul> </td> </tr> <tr id="Execution.FIELDS.specification"> <td><code translate="no" dir="ltr">specification</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#Specification">Specification</a></code>)</code></p> <p>Lightweight information about execution request.</p> <ul> <li>In response: present if set by create</li> <li>In create: optional</li> <li>In update: optional</li> </ul> </td> </tr> <tr id="Execution.FIELDS.test_execution_matrix_id"> <td><code translate="no" dir="ltr">testExecutionMatrixId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>TestExecution Matrix ID that the TestExecutionService uses.</p> <ul> <li>In response: present if set by create</li> <li>In create: optional</li> <li>In update: never set</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="MatrixDimensionDefinition"> <h2 id="matrixdimensiondefinition">MatrixDimensionDefinition</h2> <p>This type has no fields.</p> <section id="MatrixDimensionDefinition.description"> <p>One dimension of the matrix of different runs of a step.</p> </section> </section> <section id="Specification"> <h2 id="specification">Specification</h2> <section id="Specification.description"> <p>The details about how to run the execution.</p> </section> <section id="Specification.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+
+  // Union field specification can be only one of the following:
+  "androidTest": {
+    object (AndroidTest)
+  },
+  "iosTest": {
+    object (IosTest)
+  }
+  // End of list of possible types for union field specification.
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="Specification.FIELDS"> <table class="properties responsive fixed" id="Specification.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="Specification.FIELDS.oneof_specification" class="alt"> <td colspan="2">
+<p>Union field <code translate="no" dir="ltr">specification</code>.</p>
+<p><code translate="no" dir="ltr">specification</code> can be only one of the following:</p>
+</td> </tr> <tr id="Specification.FIELDS.android_test"> <td><code translate="no" dir="ltr">androidTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#AndroidTest">AndroidTest</a></code>)</code></p> <p>An Android mobile test execution specification.</p> </td> </tr> <tr id="Specification.FIELDS.ios_test"> <td><code translate="no" dir="ltr">iosTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#IosTest">IosTest</a></code>)</code></p> <p>An iOS mobile test execution specification.</p> </td> </tr> </tbody> </table> </section> </section> <section id="AndroidTest"> <h2 id="androidtest">AndroidTest</h2> <section id="AndroidTest.description"> <p>An Android mobile test specification.</p> </section> <section id="AndroidTest.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "androidAppInfo": {
+    object (AndroidAppInfo)
+  },
+  "testTimeout": {
+    object (Duration)
+  },
+
+  // Union field test can be only one of the following:
+  "androidInstrumentationTest": {
+    object (AndroidInstrumentationTest)
+  },
+  "androidRoboTest": {
+    object (AndroidRoboTest)
+  },
+  "androidTestLoop": {
+    object (AndroidTestLoop)
+  }
+  // End of list of possible types for union field test.
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="AndroidTest.FIELDS"> <table class="properties responsive fixed" id="AndroidTest.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="AndroidTest.FIELDS.android_app_info"> <td><code translate="no" dir="ltr">androidAppInfo</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#AndroidAppInfo">AndroidAppInfo</a></code>)</code></p> <p>Information about the application under test.</p> </td> </tr> <tr id="AndroidTest.FIELDS.test_timeout_json"> <td><code translate="no" dir="ltr">testTimeout</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>Max time a test is allowed to run before it is automatically cancelled.</p> </td> </tr> <tr id="AndroidTest.FIELDS.oneof_test" class="alt"> <td colspan="2">
+<p>Union field <code translate="no" dir="ltr">test</code>.</p>
+<p><code translate="no" dir="ltr">test</code> can be only one of the following:</p>
+</td> </tr> <tr id="AndroidTest.FIELDS.android_instrumentation_test"> <td><code translate="no" dir="ltr">androidInstrumentationTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#AndroidInstrumentationTest">AndroidInstrumentationTest</a></code>)</code></p> <p>An Android instrumentation test.</p> </td> </tr> <tr id="AndroidTest.FIELDS.android_robo_test"> <td><code translate="no" dir="ltr">androidRoboTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#AndroidRoboTest">AndroidRoboTest</a></code>)</code></p> <p>An Android robo test.</p> </td> </tr> <tr id="AndroidTest.FIELDS.android_test_loop"> <td><code translate="no" dir="ltr">androidTestLoop</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#AndroidTestLoop">AndroidTestLoop</a></code>)</code></p> <p>An Android test loop.</p> </td> </tr> </tbody> </table> </section> </section> <section id="AndroidAppInfo"> <h2 id="androidappinfo">AndroidAppInfo</h2> <section id="AndroidAppInfo.description"> <p>Android app information.</p> </section> <section id="AndroidAppInfo.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "name": string,
+  "packageName": string,
+  "versionName": string,
+  "versionCode": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="AndroidAppInfo.FIELDS"> <table class="properties responsive fixed" id="AndroidAppInfo.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="AndroidAppInfo.FIELDS.name"> <td><code translate="no" dir="ltr">name</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The name of the app. Optional</p> </td> </tr> <tr id="AndroidAppInfo.FIELDS.package_name"> <td><code translate="no" dir="ltr">packageName</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The package name of the app. Required.</p> </td> </tr> <tr id="AndroidAppInfo.FIELDS.version_name"> <td><code translate="no" dir="ltr">versionName</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The version name of the app. Optional.</p> </td> </tr> <tr id="AndroidAppInfo.FIELDS.version_code"> <td><code translate="no" dir="ltr">versionCode</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The internal version code of the app. Optional.</p> </td> </tr> </tbody> </table> </section> </section> <section id="AndroidInstrumentationTest"> <h2 id="androidinstrumentationtest">AndroidInstrumentationTest</h2> <section id="AndroidInstrumentationTest.description"> <p>A test of an Android application that can control an Android component independently of its normal lifecycle.</p>
+<p>See <a href="https://developer.android.com/training/testing/fundamentals">https://developer.android.com/training/testing/fundamentals</a> for more information on types of Android tests.</p> </section> <section id="AndroidInstrumentationTest.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "testPackageId": string,
+  "testRunnerClass": string,
+  "testTargets": [
+    string
+  ],
+  "useOrchestrator": boolean
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="AndroidInstrumentationTest.FIELDS"> <table class="properties responsive fixed" id="AndroidInstrumentationTest.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="AndroidInstrumentationTest.FIELDS.test_package_id"> <td><code translate="no" dir="ltr">testPackageId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The java package for the test to be executed. Required</p> </td> </tr> <tr id="AndroidInstrumentationTest.FIELDS.test_runner_class"> <td><code translate="no" dir="ltr">testRunnerClass</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The InstrumentationTestRunner class. Required</p> </td> </tr> <tr id="AndroidInstrumentationTest.FIELDS.test_targets"> <td><code translate="no" dir="ltr">testTargets[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Each target must be fully qualified with the package name or class name, in one of these formats: - "package packageName" - "class packageName.class_name" - "class packageName.class_name#methodName"</p>
+<p>If empty, all targets in the module will be run.</p> </td> </tr> <tr id="AndroidInstrumentationTest.FIELDS.use_orchestrator"> <td><code translate="no" dir="ltr">useOrchestrator</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">boolean</code></p> <p>The flag indicates whether Android Test Orchestrator will be used to run test or not.</p> </td> </tr> </tbody> </table> </section> </section> <section id="AndroidRoboTest"> <h2 id="androidrobotest">AndroidRoboTest</h2> <section id="AndroidRoboTest.description"> <p>A test of an android application that explores the application on a virtual or physical Android device, finding culprits and crashes as it goes.</p> </section> <section id="AndroidRoboTest.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "appInitialActivity": string,
+  "bootstrapPackageId": string,
+  "bootstrapRunnerClass": string,
+  "maxDepth": integer,
+  "maxSteps": integer
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="AndroidRoboTest.FIELDS"> <table class="properties responsive fixed" id="AndroidRoboTest.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="AndroidRoboTest.FIELDS.app_initial_activity"> <td><code translate="no" dir="ltr">appInitialActivity</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The initial activity that should be used to start the app. Optional</p> </td> </tr> <tr id="AndroidRoboTest.FIELDS.bootstrap_package_id"> <td><code translate="no" dir="ltr">bootstrapPackageId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The java package for the bootstrap. Optional</p> </td> </tr> <tr id="AndroidRoboTest.FIELDS.bootstrap_runner_class"> <td><code translate="no" dir="ltr">bootstrapRunnerClass</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The runner class for the bootstrap. Optional</p> </td> </tr> <tr id="AndroidRoboTest.FIELDS.max_depth"> <td><code translate="no" dir="ltr">maxDepth</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">integer</code></p> <p>The max depth of the traversal stack Robo can explore. Optional</p> </td> </tr> <tr id="AndroidRoboTest.FIELDS.max_steps"> <td><code translate="no" dir="ltr">maxSteps</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">integer</code></p> <p>The max number of steps/actions Robo can execute. Default is no limit (0). Optional</p> </td> </tr> </tbody> </table> </section> </section> <section id="AndroidTestLoop"> <h2 id="androidtestloop">AndroidTestLoop</h2> <p>This type has no fields.</p> <section id="AndroidTestLoop.description"> <p>Test Loops are tests that can be launched by the app itself, determining when to run by listening for an intent.</p> </section> </section> <section id="IosTest"> <h2 id="iostest">IosTest</h2> <section id="IosTest.description"> <p>A iOS mobile test specification</p> </section> <section id="IosTest.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "iosAppInfo": {
+    object (IosAppInfo)
+  },
+  "testTimeout": {
+    object (Duration)
+  },
+
+  // Union field test can be only one of the following:
+  "iosXcTest": {
+    object (IosXcTest)
+  },
+  "iosTestLoop": {
+    object (IosTestLoop)
+  },
+  "iosRoboTest": {
+    object (IosRoboTest)
+  }
+  // End of list of possible types for union field test.
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="IosTest.FIELDS"> <table class="properties responsive fixed" id="IosTest.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="IosTest.FIELDS.ios_app_info"> <td><code translate="no" dir="ltr">iosAppInfo</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#IosAppInfo">IosAppInfo</a></code>)</code></p> <p>Information about the application under test.</p> </td> </tr> <tr id="IosTest.FIELDS.test_timeout_json"> <td><code translate="no" dir="ltr">testTimeout</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>Max time a test is allowed to run before it is automatically cancelled.</p> </td> </tr> <tr id="IosTest.FIELDS.oneof_test" class="alt"> <td colspan="2">
+<p>Union field <code translate="no" dir="ltr">test</code>.</p>
+<p><code translate="no" dir="ltr">test</code> can be only one of the following:</p>
+</td> </tr> <tr id="IosTest.FIELDS.ios_xc_test"> <td><code translate="no" dir="ltr">iosXcTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#IosXcTest">IosXcTest</a></code>)</code></p> <p>An iOS XCTest.</p> </td> </tr> <tr id="IosTest.FIELDS.ios_test_loop"> <td><code translate="no" dir="ltr">iosTestLoop</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#IosTestLoop">IosTestLoop</a></code>)</code></p> <p>An iOS test loop.</p> </td> </tr> <tr id="IosTest.FIELDS.ios_robo_test"> <td><code translate="no" dir="ltr">iosRoboTest</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions#IosRoboTest">IosRoboTest</a></code>)</code></p> <p>An iOS Robo test.</p> </td> </tr> </tbody> </table> </section> </section> <section id="IosAppInfo"> <h2 id="iosappinfo">IosAppInfo</h2> <section id="IosAppInfo.description"> <p>iOS app information</p> </section> <section id="IosAppInfo.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "name": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="IosAppInfo.FIELDS"> <table class="properties responsive fixed" id="IosAppInfo.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="IosAppInfo.FIELDS.name"> <td><code translate="no" dir="ltr">name</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The name of the app. Required</p> </td> </tr> </tbody> </table> </section> </section> <section id="IosXcTest"> <h2 id="iosxctest">IosXcTest</h2> <section id="IosXcTest.description"> <p>A test of an iOS application that uses the XCTest framework.</p> </section> <section id="IosXcTest.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "bundleId": string,
+  "xcodeVersion": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="IosXcTest.FIELDS"> <table class="properties responsive fixed" id="IosXcTest.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="IosXcTest.FIELDS.bundle_id"> <td><code translate="no" dir="ltr">bundleId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Bundle ID of the app.</p> </td> </tr> <tr id="IosXcTest.FIELDS.xcode_version"> <td><code translate="no" dir="ltr">xcodeVersion</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Xcode version that the test was run with.</p> </td> </tr> </tbody> </table> </section> </section> <section id="IosTestLoop"> <h2 id="iostestloop">IosTestLoop</h2> <section id="IosTestLoop.description"> <p>A game loop test of an iOS application.</p> </section> <section id="IosTestLoop.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "bundleId": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="IosTestLoop.FIELDS"> <table class="properties responsive fixed" id="IosTestLoop.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="IosTestLoop.FIELDS.bundle_id"> <td><code translate="no" dir="ltr">bundleId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Bundle ID of the app.</p> </td> </tr> </tbody> </table> </section> </section> <section id="IosRoboTest"> <h2 id="iosrobotest">IosRoboTest</h2> <p>This type has no fields.</p> <section id="IosRoboTest.description"> <p>A Robo test for an iOS application.</p> </section> </section> <section id="METHODS_SUMMARY"> <table class="methods responsive fixed" id="METHODS_SUMMARY-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2"><h2 id="methods">Methods</h2></th> </tr> </thead> <tbody> <tr> <td> <h3 id="create"><code translate="no" dir="ltr"><a href="projects.histories.executions/create">create</a></code></h3>
+</td> <td> Creates an Execution.</td> </tr> <tr> <td> <h3 id="get"><code translate="no" dir="ltr"><a href="projects.histories.executions/get">get</a></code></h3>
+</td> <td> Gets an Execution.</td> </tr> <tr> <td> <h3 id="list"><code translate="no" dir="ltr"><a href="projects.histories.executions/list">list</a></code></h3>
+</td> <td> Lists Executions for a given History.</td> </tr> <tr> <td> <h3 id="patch"><code translate="no" dir="ltr"><a href="projects.histories.executions/patch">patch</a></code></h3>
+</td> <td> Updates an existing Execution with the supplied partial entity.</td> </tr> </tbody> </table> </section> </section><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions" class="_attribution-link">https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions</a>
+  </p>
+</div>

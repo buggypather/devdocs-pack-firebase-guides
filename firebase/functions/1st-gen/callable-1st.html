@@ -25,26 +25,35 @@ return {
 <pre>// Saving the new message to the Realtime Database.
 const sanitizedMessage = sanitizer.sanitizeText(text); // Sanitize message.
 
-return getDatabase().ref("/messages").push({
-  text: sanitizedMessage,
-  author: {uid, name, picture, email},
-}).then(() =&gt; {
-  logger.info("New Message written");
-  // Returning the sanitized message to the client.
-  return {text: sanitizedMessage};
-})
+return (
+  getDatabase()
+    .ref("/messages")
+    .push({
+      text: sanitizedMessage,
+      author: {uid, name, picture, email},
+    })
+    .then(() =&gt; {
+      logger.info("New Message written");
+      // Returning the sanitized message to the client.
+      return {text: sanitizedMessage};
+    })
 </pre> <h3 id="handle-errors-1gen">Handle errors</h3> <p>To ensure the client gets useful error details, return errors from a callable by throwing (or returning a Promise rejected with) an instance of <code translate="no" dir="ltr">functions.https.HttpsError</code>. The error has a <code translate="no" dir="ltr">code</code> attribute that can be one of the values listed at <a href="https://firebase.google.com/docs/reference/functions/firebase-functions.https.httpserror"><code translate="no" dir="ltr">functions.https.HttpsError</code></a>. The errors also have a string <code translate="no" dir="ltr">message</code>, which defaults to an empty string. They can also have an optional <code translate="no" dir="ltr">details</code> field with an arbitrary value. If an error other than <code translate="no" dir="ltr">HttpsError</code> is thrown from your functions, your client instead receives an error with the message <code translate="no" dir="ltr">INTERNAL</code> and the code <code translate="no" dir="ltr">internal</code>.</p> <p>For example, a function could throw data validation and authentication errors with error messages to return to the calling client:</p> 
 <pre>// Checking attribute.
 if (!(typeof text === "string") || text.length === 0) {
   // Throwing an HttpsError so that the client gets the error details.
-  throw new HttpsError("invalid-argument", "The function must be called " +
-          "with one arguments \"text\" containing the message text to add.");
+  throw new HttpsError(
+    "invalid-argument",
+    "The function must be called " +
+      'with one arguments "text" containing the message text to add.',
+  );
 }
 // Checking that the user is authenticated.
 if (!request.auth) {
   // Throwing an HttpsError so that the client gets the error details.
-  throw new HttpsError("failed-precondition", "The function must be " +
-          "called while authenticated.");
+  throw new HttpsError(
+    "failed-precondition",
+    "The function must be " + "called while authenticated.",
+  );
 }
 </pre> <h3 id="deploy-callable-1gen">Deploy the callable function</h3> <p>After you save a completed callable function within <code translate="no" dir="ltr">index.js</code>, it is deployed along with all other functions when you run <code translate="no" dir="ltr">firebase deploy</code>. To deploy only the callable, use the <code translate="no" dir="ltr">--only</code> argument as shown to perform <a href="../../cli#partial_deploys">partial deploys</a>:</p> 
 <pre>
@@ -53,7 +62,7 @@ firebase deploy --only functions:addMessage
 <p>Follow the instructions to <a href="../../ios/setup">add Firebase to your Apple app</a>.</p> <p>Use Swift Package Manager to install and manage Firebase dependencies.</p> <aside class="note">Visit <a href="../../ios/installation-methods">our installation guide</a> to learn about the different ways you can add Firebase SDKs to your Apple project. </aside> <ol> <li>In Xcode, with your app project open, navigate to <b>File &gt; Add Packages</b>.</li> <li>When prompted, add the Firebase Apple platforms SDK repository:</li> 
 <pre data-language="">  https://github.com/firebase/firebase-ios-sdk.git</pre> <aside class="note"> <b>Note:</b> New projects should use the default (latest) SDK version, but you can choose an older version if needed. </aside> <li>Choose the Cloud Functions library.</li> <li>Add the <code translate="no" dir="ltr">-ObjC</code> flag to the <i>Other Linker Flags</i> section of your target's build settings.</li> <li> When finished, Xcode will automatically begin resolving and downloading your dependencies in the background. </li> </ol></section> <section><p class="_code-tab"><strong>Web (modular API)</strong></p>
 <ol> <li>Follow the instructions to <a href="../../web/setup">add Firebase to your Web app</a>. Make sure to run the following command from your terminal: 
-<pre data-language="javascript">npm install firebase@13.5.0 --save</pre>
+<pre data-language="javascript">npm install firebase@13.5.1 --save</pre>
 </li> <li>
 <p>Manually require both Firebase core and Cloud Functions:</p> 
 <pre data-language="javascript"> import { initializeApp } from 'firebase/app';
@@ -121,7 +130,7 @@ require("firebase/functions");</pre>
 <pre data-language="dart">import 'package:cloud_functions/cloud_functions.dart';
 </pre>
 </li> </ol></section> <section><p class="_code-tab"><strong>C++</strong></p>
-<p>For <strong>C++ with Android</strong>:</p> <ol> <li>Follow the instructions to <a href="../../cpp/setup">add Firebase to your C++ project</a>.</li> <li>Add the <strong><code translate="no" dir="ltr">firebase_functions</code></strong> library to your <code translate="no" dir="ltr">CMakeLists.txt</code> file.</li> </ol> <p>For <strong>C++ with Apple platforms</strong>:</p> <ol> <li>Follow the instructions to <a href="../../cpp/setup">add Firebase to your C++ project</a>.</li> <li>Use Swift Package Manager to add the <code translate="no" dir="ltr">FirebaseFunctions</code> library (version <code translate="no" dir="ltr">13.1.1</code>) from the <code translate="no" dir="ltr">https://github.com/firebase/firebase-ios-sdk.git</code> repository to your Xcode project.</li> <li>Add the Firebase core and Cloud Functions XCFrameworks from the <code translate="no" dir="ltr">xcframeworks</code> directory of the <a href="https://firebase.google.com/download/cpp">Firebase C++ SDK</a> to your Xcode project: <ul> <li><code translate="no" dir="ltr">firebase.xcframework</code></li> <li><code translate="no" dir="ltr">firebase_functions.xcframework</code></li> </ul>
+<p>For <strong>C++ with Android</strong>:</p> <ol> <li>Follow the instructions to <a href="../../cpp/setup">add Firebase to your C++ project</a>.</li> <li>Add the <strong><code translate="no" dir="ltr">firebase_functions</code></strong> library to your <code translate="no" dir="ltr">CMakeLists.txt</code> file.</li> </ol> <p>For <strong>C++ with Apple platforms</strong>:</p> <ol> <li>Follow the instructions to <a href="../../cpp/setup">add Firebase to your C++ project</a>.</li> <li>Use Swift Package Manager to add the <code translate="no" dir="ltr">FirebaseFunctions</code> library (version <code translate="no" dir="ltr">13.3.0</code>) from the <code translate="no" dir="ltr">https://github.com/firebase/firebase-ios-sdk.git</code> repository to your Xcode project.</li> <li>Add the Firebase core and Cloud Functions XCFrameworks from the <code translate="no" dir="ltr">xcframeworks</code> directory of the <a href="https://firebase.google.com/download/cpp">Firebase C++ SDK</a> to your Xcode project: <ul> <li><code translate="no" dir="ltr">firebase.xcframework</code></li> <li><code translate="no" dir="ltr">firebase_functions.xcframework</code></li> </ul>
 </li> </ol></section> <section><p class="_code-tab"><strong>Unity</strong></p>
 <ol> <li>Follow the instructions to <a href="../../unity/setup">add Firebase to your Unity project</a>.</li> <li>Add the <code translate="no" dir="ltr">FirebaseFunctions.unitypackage</code> from the <a href="https://firebase.google.com/download/unity">Firebase Unity SDK</a> to your Unity project.</li> </ol></section> </div> <h2 id="initialize-client-1gen">Initialize the client SDK</h2> <p>Initialize an instance of Cloud Functions:</p> <div> <section><p class="_code-tab"><strong>Swift</strong></p>
 

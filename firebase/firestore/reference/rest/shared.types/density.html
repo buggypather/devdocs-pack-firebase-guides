@@ -1,0 +1,34 @@
+<h1>Density</h1> <meta itemprop="name" content="Density"> <meta itemprop="path" content="/docs/firestore/reference/rest/Shared.Types/Density"> <section id="/docs/firestore/reference/rest/Shared.Types/Density"> <section id="description"> <p>The density configuration for the index.</p> </section> <section id="ENUM_VALUES"> <table class="constants responsive fixed" id="ENUM_VALUES-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Enums</th> </tr> </thead> <tbody> <tr id="ENUM_VALUES.DENSITY_UNSPECIFIED"> <td><code class="apitype" translate="no" dir="ltr">DENSITY_UNSPECIFIED</code></td> <td>Unspecified. It will use database default setting. This value is input only.</td> </tr> <tr id="ENUM_VALUES.SPARSE_ALL"> <td><code class="apitype" translate="no" dir="ltr">SPARSE_ALL</code></td> <td>
+<p>An index entry will only exist if ALL fields are present in the document.</p>
+<p>This is both the default and only allowed value for Standard edition databases (for both Cloud Firestore <code translate="no" dir="ltr">ANY_API</code> and Cloud Datastore <code translate="no" dir="ltr">DATASTORE_MODE_API</code>).</p>
+<p>Take for example the following document:</p> 
+<pre>{
+  "__name__": "...",
+  "a": 1,
+  "b": 2,
+  "c": 3
+}
+</pre> <p>an index on <code translate="no" dir="ltr">(a ASC, b ASC, c ASC, __name__ ASC)</code> will generate an index entry for this document since <code translate="no" dir="ltr">a</code>, 'b', <code translate="no" dir="ltr">c</code>, and <code translate="no" dir="ltr">__name__</code> are all present but an index of <code translate="no" dir="ltr">(a ASC, d ASC, __name__ ASC)</code> will not generate an index entry for this document since <code translate="no" dir="ltr">d</code> is missing.</p>
+<p>This means that such indexes can only be used to serve a query when the query has either implicit or explicit requirements that all fields from the index are present.</p>
+</td> </tr> <tr id="ENUM_VALUES.SPARSE_ANY"> <td><code class="apitype" translate="no" dir="ltr">SPARSE_ANY</code></td> <td>
+<p>An index entry will exist if ANY field are present in the document.</p>
+<p>This is used as the definition of a sparse index for Enterprise edition databases.</p>
+<p>Take for example the following document:</p> 
+<pre>{
+  "__name__": "...",
+  "a": 1,
+  "b": 2,
+  "c": 3
+}
+</pre> <p>an index on <code translate="no" dir="ltr">(a ASC, d ASC)</code> will generate an index entry for this document since <code translate="no" dir="ltr">a</code> is present, and will fill in an <code translate="no" dir="ltr">unset</code> value for <code translate="no" dir="ltr">d</code>. An index on <code translate="no" dir="ltr">(d ASC, e ASC)</code> will not generate any index entry as neither <code translate="no" dir="ltr">d</code> nor <code translate="no" dir="ltr">e</code> are present.</p>
+<p>An index that contains <code translate="no" dir="ltr">__name__</code> will generate an index entry for all documents since Firestore guarantees that all documents have a <code translate="no" dir="ltr">__name__</code> field.</p>
+</td> </tr> <tr id="ENUM_VALUES.DENSE"> <td><code class="apitype" translate="no" dir="ltr">DENSE</code></td> <td>
+<p>An index entry will exist regardless of if the fields are present or not.</p>
+<p>This is the default density for an Enterprise edition database.</p>
+<p>The index will store <code translate="no" dir="ltr">unset</code> values for fields that are not present in the document.</p>
+</td> </tr> </tbody> </table> </section> </section><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/firestore/reference/rest/Shared.Types/Density" class="_attribution-link">https://firebase.google.com/docs/firestore/reference/rest/Shared.Types/Density</a>
+  </p>
+</div>

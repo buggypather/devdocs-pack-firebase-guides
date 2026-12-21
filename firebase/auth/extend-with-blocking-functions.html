@@ -496,21 +496,9 @@ def savegoogletoken(
         doc_ref = firestore_client.collection("user_info").document(event.data.uid)
         doc_ref.set({"calendar_access_token": event.credential.access_token}, merge=True)
 
-        tasks_client = google.cloud.tasks_v2.CloudTasksClient()
-        task_queue = tasks_client.queue_path(
-            params.PROJECT_ID.value, options.SupportedRegion.US_CENTRAL1.value, "scheduleonboarding"
-        )
-        target_uri = get_function_url("scheduleonboarding")
-        calendar_task = google.cloud.tasks_v2.Task(
-            http_request={
-                "http_method": google.cloud.tasks_v2.HttpMethod.POST,
-                "url": target_uri,
-                "headers": {"Content-type": "application/json"},
-                "body": json.dumps({"data": {"uid": event.data.uid}}).encode(),
-            },
-            schedule_time=datetime.now() + timedelta(minutes=1),
-        )
-        tasks_client.create_task(parent=task_queue, task=calendar_task)
+        task_queue = functions.task_queue("scheduleonboarding")
+        task_options = functions.TaskOptions(schedule_delay_seconds=60)
+        task_queue.enqueue({"data": {"uid": event.data.uid}}, task_options)
 </pre></section> </div> <h3 id="overriding_recaptcha_enterprise_verdict_for_user_operation">Overriding reCAPTCHA Enterprise verdict for user operation</h3> <p>The following example shows how to override a reCAPTCHA Enterprise verdict for supported user flows.</p> <p>Refer to <a href="https://cloud.google.com/identity-platform/docs/recaptcha-enterprise" class="external">Enable reCAPTCHA Enterprise</a> to learn more about integrating reCAPTCHA Enterprise with Firebase Authentication.</p> <p>Blocking functions can be used to allow or block flows based on custom factors, thereby overriding the result provided by reCAPTCHA Enterprise.</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">const { beforeSmsSent } = require("firebase-functions/v2/identity");

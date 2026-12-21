@@ -32,9 +32,11 @@ test.mockConfig({ stripe: { key: '23wr42ewr34' }});
 const myFunctions = require('../index.js'); // relative path to functions code
 </pre> <p>If you initialized <code translate="no" dir="ltr">firebase-functions-test</code> in <a href="https://firebase.google.com/docs/reference/functions/test/test">offline mode</a>, and you have <code translate="no" dir="ltr">admin.initializeApp()</code> in your functions code, then you need to stub it before importing your functions. In your test file, require <code translate="no" dir="ltr">firebase-admin</code> as <code translate="no" dir="ltr">admin</code>, then replace <code translate="no" dir="ltr">initializeApp()</code> with a Jest mock:</p> 
 <pre>// If initializeApp() is called in index.js, we mock it out before requiring index.js
-adminInitStub = jest.spyOn(admin, 'initializeApp').mockImplementation(() =&gt; {});
+adminInitStub = jest
+  .spyOn(admin, "initializeApp")
+  .mockImplementation(() =&gt; {});
 // Now we can require index.js and save the exports inside a namespace called myFunctions.
-myFunctions = require('../index');</pre> <h2 id="test-background">Testing background (non-HTTP) functions</h2> <p>The process for testing non-HTTP functions involves the following steps:</p> <ol> <li>Wrap the function you would like to test with the <code translate="no" dir="ltr">test.wrap</code> method</li> <li>Construct test data</li> <li>Invoke the wrapped function with the test data you constructed and any event context fields you'd like to specify.</li> <li>Make assertions about behavior.</li> </ol> <p>First wrap the function you'd like to test. Let's say you have a function in <code translate="no" dir="ltr">functions/index.js</code> called <code translate="no" dir="ltr">makeUppercase</code>, which you'd like to test. Write the following in <code translate="no" dir="ltr">functions/test/index.test.js</code></p> 
+myFunctions = require("../index");</pre> <h2 id="test-background">Testing background (non-HTTP) functions</h2> <p>The process for testing non-HTTP functions involves the following steps:</p> <ol> <li>Wrap the function you would like to test with the <code translate="no" dir="ltr">test.wrap</code> method</li> <li>Construct test data</li> <li>Invoke the wrapped function with the test data you constructed and any event context fields you'd like to specify.</li> <li>Make assertions about behavior.</li> </ol> <p>First wrap the function you'd like to test. Let's say you have a function in <code translate="no" dir="ltr">functions/index.js</code> called <code translate="no" dir="ltr">makeUppercase</code>, which you'd like to test. Write the following in <code translate="no" dir="ltr">functions/test/index.test.js</code></p> 
 <pre>// "Wrap" the makeUpperCase function from index.js
 const myFunctions = require('../index.js');
 const wrapped = test.wrap(myFunctions.makeUppercase);
@@ -98,62 +100,76 @@ const change = test.firestore.exampleDocumentSnapshotChange();
 <aside class="note"><strong>Note:</strong><span> You should only construct example data for Cloud Firestore and Realtime Database if you initialized the SDK in <a href="#online-mode">online mode</a>. Otherwise, you should use <a href="#stubbed-data">stubbed data</a> to avoid unexpected behavior.</span></aside> <p>See the <a href="https://firebase.google.com/docs/reference/functions/test">API reference</a> for methods for getting example data for every function type.</p> <h4 id="stubbed-data">Using stubbed data (for offline mode)</h4> <p>If you initialized the SDK in offline mode, and are testing a Cloud Firestore or Realtime Database function, you should use a plain object with stubs instead of creating an actual <code translate="no" dir="ltr">DocumentSnapshot</code> or <code translate="no" dir="ltr">DataSnapshot</code>.</p> <p>Let's say you are writing a unit test for the following function:</p> 
 <pre>// Listens for new messages added to /messages/:pushId/original and creates an
 // uppercase version of the message to /messages/:pushId/uppercase
-exports.makeUppercase = functions.database.ref('/messages/{pushId}/original')
-    .onCreate((snapshot, context) =&gt; {
-      // Grab the current value of what was written to the Realtime Database.
-      const original = snapshot.val();
-      functions.logger.log('Uppercasing', context.params.pushId, original);
-      const uppercase = original.toUpperCase();
-      // You must return a Promise when performing asynchronous tasks inside a Functions such as
-      // writing to the Firebase Realtime Database.
-      // Setting an "uppercase" sibling in the Realtime Database returns a Promise.
-      return snapshot.ref.parent.child('uppercase').set(uppercase);
-    });</pre> <p>Inside of the function, <code translate="no" dir="ltr">snap</code> is used twice:</p> <ul> <li><code translate="no" dir="ltr">snap.val()</code></li> <li><code translate="no" dir="ltr">snap.ref.parent.child('uppercase').set(uppercase)</code></li> </ul> <p>In test code, create a plain object where both of these code paths will work, and use Jest <a href="https://jestjs.io/docs/mock-functions">mock functions</a> to stub the methods.</p> 
+exports.makeUppercase = functions.database
+  .ref("/messages/{pushId}/original")
+  .onCreate((snapshot, context) =&gt; {
+    // Grab the current value of what was written to the Realtime Database.
+    const original = snapshot.val();
+    functions.logger.log("Uppercasing", context.params.pushId, original);
+    const uppercase = original.toUpperCase();
+    // You must return a Promise when performing asynchronous tasks inside a Functions such as
+    // writing to the Firebase Realtime Database.
+    // Setting an "uppercase" sibling in the Realtime Database returns a Promise.
+    return snapshot.ref.parent.child("uppercase").set(uppercase);
+  });</pre> <p>Inside of the function, <code translate="no" dir="ltr">snap</code> is used twice:</p> <ul> <li><code translate="no" dir="ltr">snap.val()</code></li> <li><code translate="no" dir="ltr">snap.ref.parent.child('uppercase').set(uppercase)</code></li> </ul> <p>In test code, create a plain object where both of these code paths will work, and use Jest <a href="https://jestjs.io/docs/mock-functions">mock functions</a> to stub the methods.</p> 
 <pre>// The following lines create a fake snapshot, 'snap', which returns 'input' when snap.val() is called,
 // and returns true when snap.ref.parent.child('uppercase').set('INPUT') is called.
 const snap = {
-  val: () =&gt; 'input',
+  val: () =&gt; "input",
   ref: {
     parent: {
       child: childStub,
-    }
-  }
+    },
+  },
 };</pre> <h3 id="making_assertions">Making assertions</h3> <p>After initializing the SDK, wrapping the functions, and constructing data, you can invoke the wrapped functions with the constructed data and make assertions about behavior. You can use Jest's <a href="https://jestjs.io/docs/expect"><code translate="no" dir="ltr">expect</code></a> to make these assertions.</p> <h4 id="making_assertions_in_online_mode">Making assertions in online mode</h4> <p>If you initialized the Firebase Test SDK for Cloud Functions in <a href="#online-mode">online mode</a>, you can assert that the desired actions (such as a database write) has taken place by using the <code translate="no" dir="ltr">firebase-admin</code> SDK.</p> <p>The example below asserts that 'INPUT' has been written into the database of the test project.</p> 
 <pre>// Create a DataSnapshot with the value 'input' and the reference path 'messages/11111/original'.
-const snap = test.database.makeDataSnapshot('input', 'messages/11111/original');
+const snap = test.database.makeDataSnapshot(
+  "input",
+  "messages/11111/original",
+);
 // Wrap the makeUppercase function
 const wrapped = test.wrap(myFunctions.makeUppercase);
 // Call the wrapped function with the snapshot you constructed.
 return wrapped(snap).then(() =&gt; {
   // Read the value of the data at messages/11111/uppercase. Because `admin.initializeApp()` is
   // called in functions/index.js, there's already a Firebase app initialized.
-  return admin.database().ref('messages/11111/uppercase').once('value').then((createdSnap) =&gt; {
-    // Assert that the value is the uppercased version of our input.
-    expect(createdSnap.val()).toBe('INPUT');
-  });
+  return admin
+    .database()
+    .ref("messages/11111/uppercase")
+    .once("value")
+    .then((createdSnap) =&gt; {
+      // Assert that the value is the uppercased version of our input.
+      expect(createdSnap.val()).toBe("INPUT");
+    });
 });</pre> <h4 id="making_assertions_in_offline_mode">Making assertions in offline mode</h4> <p>You can make assertions about the expected return value of the function:</p> 
-<pre>const childParam = 'uppercase';
-const setParam = 'INPUT';
+<pre>const childParam = "uppercase";
+const setParam = "INPUT";
 // Spies/mocks are objects that fake and/or record function calls.
 // These are excellent for verifying that functions have been called and to validate the
 // parameters passed to those functions.
-const setStub = jest.fn().mockImplementation((val) =&gt; val === setParam ? true : undefined);
-const childStub = jest.fn().mockImplementation((path) =&gt; path === childParam ? { set: setStub } : undefined);
+const setStub = jest
+  .fn()
+  .mockImplementation((val) =&gt; (val === setParam ? true : undefined));
+const childStub = jest
+  .fn()
+  .mockImplementation((path) =&gt;
+    path === childParam ? {set: setStub} : undefined,
+  );
 // The following lines create a fake snapshot, 'snap', which returns 'input' when snap.val() is called,
 // and returns true when snap.ref.parent.child('uppercase').set('INPUT') is called.
 const snap = {
-  val: () =&gt; 'input',
+  val: () =&gt; "input",
   ref: {
     parent: {
       child: childStub,
-    }
-  }
+    },
+  },
 };
 // Wrap the makeUppercase function.
 const wrapped = test.wrap(myFunctions.makeUppercase);
 // Since we've mocked snap.ref.parent.child(childParam).set(setParam) to return true if it was
 // called with the parameters we expect, we assert that it indeed returned true.
-return wrapped(snap).then(makeUppercaseResult =&gt; {
+return wrapped(snap).then((makeUppercaseResult) =&gt; {
   expect(makeUppercaseResult).toBe(true);
 });</pre> <p>You can also use Jest mock functions to assert that certain methods have been called, and with the parameters you expect.</p> <h2 id="testing_http_functions">Testing HTTP functions</h2> <p>To test HTTP onCall functions, use the same approach as <a href="#test-background">testing background functions</a>.</p> <p>If you are testing HTTP onRequest functions, you should use <code translate="no" dir="ltr">firebase-functions-test</code> if:</p> <ul> <li>You use <code translate="no" dir="ltr">functions.config()</code>
 </li> <li>Your function interacts with a Firebase project or other Google APIs, and you'd like to use a real Firebase project and its credentials for your tests.</li> </ul> <p>An HTTP onRequest function takes two parameters: a request object and a response object. Here is how you might test the <a href="https://github.com/firebase/functions-samples/tree/main/Node-1st-gen/quickstarts/uppercase-rtdb/functions/index.js"><code translate="no" dir="ltr">addMessage()</code> example function</a>:</p> <ul> <li>
@@ -168,15 +184,15 @@ Object.defineProperty(admin, 'database', {
 </pre>
 </li> <li><p>Override the redirect function in the response object, since <code translate="no" dir="ltr">addMessage()</code> calls it.</p></li> <li><p>Within the redirect function, use Jest's <code translate="no" dir="ltr">expect</code> to make assertions about what parameters the redirect function should be called with:</p></li> </ul> 
 <pre>// A fake request object, with req.query.text set to 'input'
-const req = { query: {text: 'input'} };
+const req = {query: {text: "input"}};
 // A fake response object, with a stubbed redirect function which asserts that it is called
 // with parameters 303, 'new_ref'.
 const res = {
   redirect: (code, url) =&gt; {
     expect(code).toBe(303);
-    expect(url).toBe('new_ref');
+    expect(url).toBe("new_ref");
     done();
-  }
+  },
 };
 
 // Invoke addMessage with our fake request and response objects. This will cause the

@@ -1,5 +1,5 @@
-<h1>Analyze image files using the Gemini API</h1> <p>You can ask a Gemini model to analyze image files that you provide either inline (base64-encoded) or via URL. When you use Firebase AI Logic, you can make this request directly from your mobile or web app (such as your Apple (Swift), Android (Kotlin / Java), Web (JavaScript), Flutter (Dart), or Unity app).</p>  <p>With this capability, you can do things like:</p> <ul> <li>Create captions or answer questions about images</li> <li>Write a short story or a poem about an image</li> <li>Detect objects in an image and return bounding box coordinates for them</li> <li>Label or categorize a set of images for sentiment, style, or other characteristic</li> </ul> <p>This guide is about generating <em>text</em> from image input, but you can also <a href="generate-images-gemini">generate <em>images</em> from images input</a>.</p> <p><a href="#base64" class="button"><span class="material-icons" aria-hidden="true" translate="no">arrow_downward</span> Jump to code samples</a> <br><br> <a href="#streaming" class="button"><span class="material-icons" aria-hidden="true" translate="no">arrow_downward</span> Jump to code for streamed responses</a> </p> <p><br></p> <table> <tr> <td> <strong>See other guides for additional options for working with images</strong><br> <a class="button button-white" href="generate-structured-output">Generate structured output</a> <a class="button button-white button-unindented" href="chat">Multi-turn chat</a> <a class="button button-white" href="hybrid">Analyze images on-device</a> <a class="button button-white" href="generate-images-gemini">Generate images</a> </td> </tr> </table> <h2 id="before-you-begin">Before you begin</h2> 
-<table> <tr> <td> <p><i>Click your Gemini API provider to view provider-specific content and code on this page.</i> </p>     </td> </tr> </table>  <p>If you haven't already, complete the <a href="get-started">getting started guide</a>, which describes how to set up your Firebase project, connect your app to Firebase, add the SDK, initialize the backend service for your chosen Gemini API provider, and create a <code translate="no" dir="ltr">GenerativeModel</code> instance.</p> <p> <aside class="note">All our docs assume that you're using the <a href="https://firebase.google.com/support/releases">latest versions</a> of the Firebase AI Logic SDKs. </aside> </p> For testing and iterating on your prompts, we recommend using <a href="https://aistudio.google.com" class="external">Google AI Studio</a>. <p><section class="expandable" id="sample-files"> <p class="showalways" id="sample-files">Need a sample image file?</p></section></p> <blockquote> <p>You can use this publicly available file with a MIME type of <code translate="no" dir="ltr">image/jpeg</code> (<a href="https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg">view or download file</a>). <code translate="no" dir="ltr">https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg</code></p> </blockquote>  <h4 id="supported-models">Models that support this capability</h4> <p>This guide is about generating text from image input, and it's applicable to the following Gemini models:</p> <ul> <li><code translate="no" dir="ltr">gemini-4-hydrogen</code></li> <li><code translate="no" dir="ltr">gemini-4-neon</code></li> <li><code translate="no" dir="ltr">gemini-4-argon</code></li> <li><code translate="no" dir="ltr">gemini-4-carbon</code></li> <li><code translate="no" dir="ltr">gemini-3.8-flash</code></li> <li>
+<h1>Analyze image files using the Gemini API</h1> <p>You can ask a Gemini model to analyze image files that you provide either inline (base64-encoded) or via URL. When you use Firebase AI Logic, you can make this request directly from your mobile or web app (such as your Apple (Swift), Android (Kotlin / Java), Web (JavaScript), Flutter (Dart), or Unity app).</p>  <p>With this capability, you can do things like:</p> <ul> <li>Create captions or answer questions about images</li> <li>Write a short story or a poem about an image</li> <li>Detect objects in an image and return bounding box coordinates for them</li> <li>Label or categorize a set of images for sentiment, style, or other characteristic</li> </ul> <p>This guide is about generating <em>text</em> from image input, but you can also <a href="generate-images-gemini">generate <em>images</em> from images input</a>.</p> <p><a href="#base64" class="button"><span class="material-icons" aria-hidden="true" translate="no">arrow_downward</span> Jump to code samples</a> <br><br> <a href="#streaming" class="button"><span class="material-icons" aria-hidden="true" translate="no">arrow_downward</span> Jump to code for streamed responses</a> <br><br> <a href="#bounding-box-example" class="button"><span class="material-icons" aria-hidden="true" translate="no">arrow_downward</span> Jump to code for object detection</a> </p> <p><br></p> <table> <tr> <td> <strong>See other guides for additional options for working with images</strong><br> <a class="button button-white" href="generate-structured-output">Generate structured output</a> <a class="button button-white button-unindented" href="chat">Multi-turn chat</a> <a class="button button-white" href="hybrid">Analyze images on-device</a> <a class="button button-white" href="generate-images-gemini">Generate images</a> </td> </tr> </table> <h2 id="before-you-begin">Before you begin</h2> 
+<table> <tr> <td> <p><i>Click your Gemini API provider to view provider-specific content and code on this page.</i> </p>     </td> </tr> </table>  <p>If you haven't already, complete the <a href="get-started">getting started guide</a>, which describes how to set up your Firebase project, connect your app to Firebase, add the SDK, initialize the backend service for your chosen Gemini API provider, and create a <code translate="no" dir="ltr">GenerativeModel</code> instance.</p> <p> <aside class="note">All our docs assume that you're using the <a href="https://firebase.google.com/support/releases">latest versions</a> of the Firebase AI Logic SDKs. </aside> </p> For testing and iterating on your prompts, we recommend using <a href="https://aistudio.google.com" class="external">Google AI Studio</a>. <p><section class="expandable" id="sample-files"> <p class="showalways" id="sample-files">Need a sample image file?</p></section></p> <blockquote> <p>You can use this publicly available file with a MIME type of <code translate="no" dir="ltr">image/jpeg</code> (<a href="https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg">view or download file</a>). <code translate="no" dir="ltr">https://storage.googleapis.com/cloud-samples-data/generative-ai/image/scones.jpg</code></p> </blockquote>  <h4 id="supported-models">Models that support this capability</h4> <p>This guide is about generating text from image input, and it's applicable to the following Gemini models:</p> <ul> <li><code translate="no" dir="ltr">gemini-helium</code></li> <li><code translate="no" dir="ltr">gemini-4-hydrogen</code></li> <li><code translate="no" dir="ltr">gemini-4-neon</code></li> <li><code translate="no" dir="ltr">gemini-4-argon</code></li> <li><code translate="no" dir="ltr">gemini-4-carbon</code></li> <li><code translate="no" dir="ltr">gemini-3.8-flash</code></li> <li>
 <code translate="no" dir="ltr">gemini-3.5-flash-lite</code> (and the older <code translate="no" dir="ltr">gemini-3.1-flash-lite</code>)</li> </ul> <p>Older general-use Gemini 3.x Flash models support this capability, but they're no longer recommended for use due to upcoming shutdown dates and/or automatic routing to newer models.</p> <aside class="note"><strong>Note:</strong><span> Firebase AI Logic does <em>not</em> yet support configuring the input media resolution, but that feature is coming soon!</span></aside> <h2 id="base64">Generate text from image files (base64-encoded)</h2> 
 <table class="orange"> <tr class="alt"> <td> <em>Before trying this sample, complete the <a href="#before-you-begin">Before you begin</a> section of this guide to set up your project and app.<br> <strong>In that section, you'll also click a button for your chosen Gemini API provider so that you see provider-specific content on this page</strong>.</em> </td> </tr> </table> <p>You can ask a Gemini model to generate text by prompting with text and images—providing each input file's <code translate="no" dir="ltr">mimeType</code> and the file itself. Find <a href="#requirements-recommendations-for-input">requirements and recommendations for input files</a> later on this page.</p> <p> <aside class="note"><b>Important</b>: <strong>The total request size limit is 20 MB.</strong> To send large files, review the <a href="input-file-requirements">options for providing files in multimodal requests</a>. </aside> </p> <div> <section><p class="_code-tab"><strong>Swift</strong></p>
 <p>You can call <a href="https://firebase.google.com/docs/reference/swift/firebaseailogic/api/reference/Classes/GenerativeModel#generatecontent_:"><code translate="no" dir="ltr">generateContent()</code></a> to generate text from multimodal input of text and images.</p> <div> <section><p class="_code-tab"><strong>Single file input</strong></p>
@@ -814,7 +814,300 @@ await foreach (var response in responseStream) {
     UnityEngine.Debug.Log(response.Text);
   }
 }
-</pre></section> </div></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. To manage latency and cost, also learn how to set a <a href="thinking#control-thinking-amount">thinking level</a>. </p>  <p><br></p> <hr class="full-width"> <h2 id="requirements-recommendations-for-input">Requirements and recommendations for input image files</h2> <p> <aside class="note"><b>Important</b>: <strong>The total request size limit is 20 MB.</strong> To send large files, review the <a href="input-file-requirements">options for providing files in multimodal requests</a>. </aside> </p> <p>Note that a file provided as inline data is encoded to base64 in transit, which increases the size of the request. You get an HTTP 413 error if a request is too large.</p> <p>See "Supported input files and requirements" page to learn detailed information about the following:</p> <ul> <li>
+</pre></section> </div></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. To manage latency and cost, also learn how to set a <a href="thinking#control-thinking-amount">thinking level</a>. </p>  <p><br></p> <hr class="full-width"> <h2 id="detect-objects-bounding-box">Detect objects in images (bounding box)</h2> 
+<table class="orange"> <tr class="alt"> <td> <em>Before trying this sample, complete the <a href="#before-you-begin">Before you begin</a> section of this guide to set up your project and app.<br> <strong>In that section, you'll also click a button for your chosen Gemini API provider so that you see provider-specific content on this page</strong>.</em> </td> </tr> </table> <p>You can ask a Gemini model to detect objects in an image and return bounding boxes that delineate the location of each detected object, along with labels identifying what each object is.</p> <h3 id="coordinates-format">Format of bounding box coordinates</h3> <p>Gemini models return 2D bounding box coordinates in the format <code translate="no" dir="ltr">[y_min, x_min, y_max, x_max]</code>.</p> <p>These coordinate values are integers <em>normalized</em> on a scale from <code translate="no" dir="ltr">0</code> to <code translate="no" dir="ltr">1000</code>, relative to the image's height and width.</p> <ul> <li><p>The origin <code translate="no" dir="ltr">[0, 0]</code> is at the top-left corner of the image.</p></li> <li><p><code translate="no" dir="ltr">y_min</code> and <code translate="no" dir="ltr">y_max</code> represent the vertical coordinates (top and bottom boundaries).</p></li> <li><p><code translate="no" dir="ltr">x_min</code> and <code translate="no" dir="ltr">x_max</code> represent the horizontal coordinates (left and right boundaries).</p></li> </ul> <h4 id="map-normalized-coordinates-to-pixel-coordinates">Map normalized values to actual pixel coordinates</h4> <p>To map the normalized coordinates back to actual pixel coordinates on the original image (such as when drawing bounding box overlays in your app's UI), scale each coordinate by the image's dimensions:</p> <ul> <li><code translate="no" dir="ltr">x_pixel = (x / 1000) * width</code></li> <li><code translate="no" dir="ltr">y_pixel = (y / 1000) * height</code></li> </ul> <h3 id="bounding-box-example">Example: Detect bounding boxes</h3> <p>Include the following in your request for bounding box detection:</p> <ul> <li><p>Provide an image in your request.</p></li> <li><p>In your prompt, instruct the model to detect objects and return bounding boxes in <code translate="no" dir="ltr">[y_min, x_min, y_max, x_max]</code> format.</p></li> <li><p>To ensure that the model returns a predictable JSON structure for easy parsing in your app, define a <a href="generate-structured-output">response schema</a>.</p></li> </ul> <div> <section><p class="_code-tab"><strong>Swift</strong></p>
+
+<pre data-language="swift">
+import FirebaseAILogic
+
+// Provide a JSON schema object for the bounding box detection response.
+let jsonSchema = Schema.array(
+  items: .object(
+    properties: [
+      "box_2d": .array(items: .integer()),
+      "label": .string(),
+    ]
+  )
+)
+
+// Initialize the Gemini Developer API backend service.
+let ai = FirebaseAI.firebaseAI(backend: .googleAI())
+
+// Create a `GenerativeModel` instance with a model that supports your use case.
+let model = ai.generativeModel(
+  modelName: "gemini-4-hydrogen",
+  // In the generation config, set the `responseMIMEType` to `application/json`
+  // and pass the JSON schema object into `responseSchema`.
+  generationConfig: GenerationConfig(
+    responseMIMEType: "application/json",
+    responseSchema: jsonSchema
+  )
+)
+
+guard let image = UIImage(systemName: "bicycle") else { fatalError() }
+
+// Provide a text prompt instructing the model to
+// detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+let prompt = "Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels."
+
+// Call generateContent with the image and prompt.
+let response = try await model.generateContent(image, prompt)
+print(response.text ?? "No text in response.")
+
+</pre> <aside class="note"><b>Note</b>: The example above takes advantage of a simplified way to handle platform-native image types provided as inline data, which means the MIME type doesn't need to be specified. <a href="faq-and-troubleshooting#inline-img-sdk-handling">Learn more</a> about this feature and options for providing images inline. </aside></section> <section><p class="_code-tab"><strong>Kotlin (Android)</strong></p>
+<sup><em>For Kotlin, the methods in this SDK are suspend functions and need to be called from a <a href="https://developer.android.com/kotlin/coroutines" class="external">Coroutine scope</a>.</em></sup> 
+<pre data-language="kotlin">
+// Provide a JSON schema object for the bounding box detection response.
+val jsonSchema = Schema.array(
+    Schema.obj(
+        mapOf(
+            "box_2d" to Schema.array(Schema.integer()),
+            "label" to Schema.string(),
+        )
+    )
+)
+
+// Initialize the Gemini Developer API backend service.
+// Create a `GenerativeModel` instance with a model that supports your use case.
+val model = Firebase.ai(backend = GenerativeBackend.googleAI()).generativeModel(
+    modelName = "gemini-4-hydrogen",
+    // In the generation config, set the `responseMimeType` to `application/json`
+    // and pass the JSON schema object into `responseSchema`.
+    generationConfig = generationConfig {
+        responseMimeType = "application/json"
+        responseSchema = jsonSchema
+    })
+
+// Loads an image from the app/res/drawable/ directory.
+val bitmap: Bitmap = BitmapFactory.decodeResource(resources, R.drawable.sparky)
+
+// Provide a prompt that includes the image and instructs the model to
+// detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+val prompt = content {
+    image(bitmap)
+    text("Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels.")
+}
+
+// Call generateContent with the prompt.
+val response = model.generateContent(prompt)
+print(response.text)
+
+</pre> <aside class="note"><b>Note</b>: The example above takes advantage of a simplified way to handle platform-native image types provided as inline data, which means the MIME type doesn't need to be specified. <a href="faq-and-troubleshooting#inline-img-sdk-handling">Learn more</a> about this feature and options for providing images inline. </aside></section> <section><p class="_code-tab"><strong>Java (Android)</strong></p>
+<sup><em>For Java, the methods in this SDK return a <a href="https://developer.android.com/guide/background/asynchronous/listenablefuture" class="external"><code translate="no" dir="ltr">ListenableFuture</code></a>.</em></sup> 
+<pre data-language="java">
+// Provide a JSON schema object for the bounding box detection response.
+Schema jsonSchema = Schema.array(
+        Schema.obj(
+                Map.of(
+                        "box_2d", Schema.array(Schema.numInt()),
+                        "label", Schema.str())));
+
+// In the generation config, set the `responseMimeType` to `application/json`
+// and pass the JSON schema object into `responseSchema`.
+GenerationConfig.Builder configBuilder = new GenerationConfig.Builder();
+configBuilder.responseMimeType = "application/json";
+configBuilder.responseSchema = jsonSchema;
+
+GenerationConfig generationConfig = configBuilder.build();
+
+// Initialize the Gemini Developer API backend service.
+// Create a `GenerativeModel` instance with a model that supports your use case.
+GenerativeModel ai = FirebaseAI.getInstance(GenerativeBackend.googleAI())
+        .generativeModel(
+            /* modelName */ "gemini-4-hydrogen",
+            /* generationConfig */ generationConfig);
+// Use the GenerativeModelFutures Java compatibility layer which offers
+// support for ListenableFuture and Publisher APIs.
+GenerativeModelFutures model = GenerativeModelFutures.from(ai);
+
+Bitmap bitmap = BitmapFactory.decodeResource(getResources(), R.drawable.sparky);
+
+// Provide a prompt that includes the image and instructs the model to
+// detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+Content content = new Content.Builder()
+        .addImage(bitmap)
+        .addText("Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels.")
+        .build();
+
+// For illustrative purposes only. You should use an executor that fits your needs.
+Executor executor = Executors.newSingleThreadExecutor();
+
+// Call generateContent with the content.
+ListenableFuture&lt;GenerateContentResponse&gt; response = model.generateContent(content);
+Futures.addCallback(
+    response,
+    new FutureCallback&lt;GenerateContentResponse&gt;() {
+      @Override
+      public void onSuccess(GenerateContentResponse result) {
+        String resultText = result.getText();
+        System.out.println(resultText);
+      }
+
+      @Override
+      public void onFailure(Throwable t) {
+        t.printStackTrace();
+      }
+    },
+    executor);
+
+</pre> <aside class="note"><b>Note</b>: The example above takes advantage of a simplified way to handle platform-native image types provided as inline data, which means the MIME type doesn't need to be specified. <a href="faq-and-troubleshooting#inline-img-sdk-handling">Learn more</a> about this feature and options for providing images inline. </aside></section> <section><p class="_code-tab"><strong>Web (modular API)</strong></p>
+
+<pre data-language="javascript">
+import { initializeApp } from "firebase/app";
+import { getAI, getGenerativeModel, GoogleAIBackend, Schema } from "firebase/ai";
+
+// TODO(developer): Replace the following with your app's Firebase configuration.
+// See: https://firebase.google.com/docs/web/learn-more#config-object
+const firebaseConfig = {
+  // ...
+};
+
+// Initialize FirebaseApp.
+const firebaseApp = initializeApp(firebaseConfig);
+
+// Initialize the Gemini Developer API backend service.
+const ai = getAI(firebaseApp, { backend: new GoogleAIBackend() });
+
+// Provide a JSON schema object for the bounding box detection response.
+const jsonSchema = Schema.array({
+  items: Schema.object({
+    properties: {
+      box_2d: Schema.array({ items: Schema.integer() }),
+      label: Schema.string(),
+    },
+  }),
+});
+
+// Create a `GenerativeModel` instance with a model that supports your use case.
+const model = getGenerativeModel(ai, {
+  model: "gemini-4-hydrogen",
+  // In the generation config, set the `responseMimeType` to `application/json`
+  // and pass the JSON schema object into `responseSchema`.
+  generationConfig: {
+    responseMimeType: "application/json",
+    responseSchema: jsonSchema,
+  },
+});
+
+// Converts a File object to a Part object.
+async function fileToGenerativePart(file) {
+  const base64EncodedDataPromise = new Promise((resolve) =&gt; {
+    const reader = new FileReader();
+    reader.onloadend = () =&gt; resolve(reader.result.split(',')[1]);
+    reader.readAsDataURL(file);
+  });
+  return {
+    type: "inlineData",
+    inlineData: { data: await base64EncodedDataPromise, mimeType: file.type },
+  };
+}
+
+async function run() {
+  const fileInputEl = document.querySelector("input[type=file]");
+  const imagePart = await fileToGenerativePart(fileInputEl.files[0]);
+
+  // Provide a text prompt instructing the model to
+  // detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+  const prompt = "Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels.";
+
+  // Call generateContent with the prompt and image.
+  const result = await model.generateContent([prompt, imagePart]);
+
+  const response = result.response;
+  console.log(response.text());
+}
+
+run();
+
+</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
+
+<pre data-language="dart">
+import 'dart:io';
+import 'package:firebase_ai/firebase_ai.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'firebase_options.dart';
+
+// Provide a JSON schema object for the bounding box detection response.
+final jsonSchema = Schema.array(
+  items: Schema.object(
+    properties: {
+      'box_2d': Schema.array(items: Schema.integer()),
+      'label': Schema.string(),
+    },
+  ),
+);
+
+// Initialize FirebaseApp.
+await Firebase.initializeApp(
+  options: DefaultFirebaseOptions.currentPlatform,
+);
+
+// Initialize the Gemini Developer API backend service.
+// Create a `GenerativeModel` instance with a model that supports your use case.
+final model =
+      FirebaseAI.googleAI().generativeModel(
+        model: 'gemini-4-hydrogen',
+        // In the generation config, set the `responseMimeType` to `application/json`
+        // and pass the JSON schema object into `responseSchema`.
+        generationConfig: GenerationConfig(
+            responseMimeType: 'application/json', responseSchema: jsonSchema));
+
+// Prepare image for input.
+final image = await File('image0.jpg').readAsBytes();
+final imagePart = InlineDataPart('image/jpeg', image);
+
+// Provide a text prompt instructing the model to
+// detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+final prompt = TextPart("Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels.");
+
+// Call generateContent with the prompt and image.
+final response = await model.generateContent([
+  Content.multi([prompt, imagePart])
+]);
+print(response.text);
+
+</pre></section> <section><p class="_code-tab"><strong>Unity</strong></p>
+
+<pre data-language="csharp">
+using Firebase;
+using Firebase.AI;
+
+// Provide a JSON schema object for the bounding box detection response.
+var jsonSchema = Schema.Array(
+  items: Schema.Object(
+    properties: new System.Collections.Generic.Dictionary&lt;string, Schema&gt; {
+      { "box_2d", Schema.Array(items: Schema.Int()) },
+      { "label", Schema.String() },
+    }
+  )
+);
+
+// Initialize the Gemini Developer API backend service.
+// Create a `GenerativeModel` instance with a model that supports your use case.
+var ai = FirebaseAI.GetInstance(FirebaseAI.Backend.GoogleAI());
+var model = ai.GetGenerativeModel(
+  modelName: "gemini-4-hydrogen",
+  // In the generation config, set the `responseMimeType` to `application/json`
+  // and pass the JSON schema object into `responseSchema`.
+  generationConfig: new GenerationConfig(
+    responseMimeType: "application/json",
+    responseSchema: jsonSchema
+  )
+);
+
+// Convert a Texture2D into InlineDataParts.
+var image = ModelContent.InlineData("image/png",
+      UnityEngine.ImageConversion.EncodeToPNG(UnityEngine.Texture2D.grayTexture));
+
+// Provide a text prompt instructing the model to
+// detect objects and return bounding boxes in [y_min, x_min, y_max, x_max] format.
+var prompt = ModelContent.Text("Detect all objects in this image and return bounding boxes in [y_min, x_min, y_max, x_max] format with labels.");
+
+// Call GenerateContentAsync with the image and prompt.
+var response = await model.GenerateContentAsync(new [] { image, prompt });
+UnityEngine.Debug.Log(response.Text ?? "No text in response.");
+
+</pre></section> </div> <p> Learn how to choose a <a href="models">model</a> appropriate for your use case and app. To manage latency and cost, also learn how to set a <a href="thinking#control-thinking-amount">thinking level</a>. </p> <p><br></p> <hr class="full-width"> <h2 id="requirements-recommendations-for-input">Requirements and recommendations for input image files</h2> <p> <aside class="note"><b>Important</b>: <strong>The total request size limit is 20 MB.</strong> To send large files, review the <a href="input-file-requirements">options for providing files in multimodal requests</a>. </aside> </p> <p>Note that a file provided as inline data is encoded to base64 in transit, which increases the size of the request. You get an HTTP 413 error if a request is too large.</p> <p>See "Supported input files and requirements" page to learn detailed information about the following:</p> <ul> <li>
 <a href="input-file-requirements#options-for-input-files">Different options for providing a file in a request</a> (either inline or using the file's URL)</li> <li><a href="input-file-requirements#images">Requirements and best practices for image files</a></li> </ul> <h4 id="images-mime-types">Supported image MIME types</h4> <p> Gemini multimodal models support the following image MIME types: </p>
 <ul> <li>PNG - <code translate="no" dir="ltr">image/png</code>
 </li> <li>JPEG - <code translate="no" dir="ltr">image/jpeg</code>

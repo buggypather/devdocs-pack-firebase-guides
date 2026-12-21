@@ -41,9 +41,9 @@ struct YourApp: App {
 <p>Add the dependency for the Firebase installations Android SDK to your module (app-level) Gradle file (usually <code translate="no" dir="ltr">app/build.gradle</code>):</p> 
 <pre data-language="java">implementation 'com.google.firebase:firebase-installations:20.0.1'
 </pre></section> <section><p class="_code-tab"><strong>JavaScript</strong></p>
-<p>Depending on how your web application is hosted, your configuration may be handled automatically or you may need to update your <a href="learn-more#config-files-objects">Firebase configuration object</a>.</p> <p>For example, if your dependencies are added in index.html, add the dependency in the &lt;head&gt; element:</p> 
+<p>If you haven't already, <a href="../web/setup">add Firebase to your JavaScript project</a>. Then import the Firebase installations library in your app:</p> 
 
-<pre data-language="">&lt;script src="/__/firebase/13.5.0/firebase-installations.js"&gt;&lt;/script&gt;</pre></section> <section><p class="_code-tab"><strong>Flutter</strong></p>
+<pre data-language="">import { getInstallations } from "firebase/installations";</pre></section> <section><p class="_code-tab"><strong>Flutter</strong></p>
 <ol> <li>
 <p>From the root directory of your Flutter project, run the following command to install the Firebase installations plugin:</p> 
 <pre data-language="dart">flutter pub add firebase_app_installations
@@ -93,7 +93,10 @@ struct YourApp: App {
     }
 }</pre></section> <section><p class="_code-tab"><strong>JavaScript</strong></p>
 
-<pre data-language="">await firebase.installations().delete();</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
+<pre data-language="">import { getInstallations, deleteInstallations } from "firebase/installations";
+
+const installations = getInstallations();
+await deleteInstallations(installations);</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
 
 <pre data-language="dart">await FirebaseInstallations.instance.delete();
 </pre></section> </div> <h3 id="delete-fid-server">Delete an FID with a server API call</h3> <p>To delete an FID with a server API call, <a href="../admin/setup">add the Firebase Admin SDK to your server</a>, if you haven't already.</p> <p>Once the SDK is added, delete FIDs through a call to the deletion function in your language of choice (note: Except for Node.js, these methods reflect Instance ID naming. However, they all actually delete the FID when called with any current Firebase SDK).</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
@@ -164,7 +167,10 @@ if err := client.DeleteInstanceId(ctx, iidToDelete); err != nil {
     }
 }</pre></section> <section><p class="_code-tab"><strong>JavaScript</strong></p>
 
-<pre data-language="">const installationId = await firebase.installations().getId();
+<pre data-language="">import { getInstallations, getId } from "firebase/installations";
+
+const installations = getInstallations();
+const installationId = await getId(installations);
 console.log(installationId);</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
 
 <pre data-language="dart">String id = await FirebaseInstallations.instance.getId();
@@ -209,8 +215,10 @@ FirebaseInstallations.getInstance().getToken(forceRefresh)
         }
     }</pre></section> <section><p class="_code-tab"><strong>JavaScript</strong></p>
 
-<pre data-language="">const installationToken = await firebase.installations()
-    .getToken(/* forceRefresh */ true);
+<pre data-language="">import { getInstallations, getToken } from "firebase/installations";
+
+const installations = getInstallations();
+const installationToken = await getToken(installations, /* forceRefresh */ true);
 console.log(installationToken);</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>
 
 <pre data-language="dart">String token = await FirebaseInstallations.instance.getToken();
@@ -238,7 +246,10 @@ self.installationIDObserver = [[NSNotificationCenter defaultCenter]
 }];</pre> <p>An NSNotification named <code translate="no" dir="ltr">NSNotificationName.InstallationIDDidChange</code> is posted to the default NSNotificationCenter whenever a new FID is assigned.</p></section> <section><p class="_code-tab"><strong>Android</strong></p>
 <p>Kotlin and Java clients should add retry logic to respond on failed calls to retrieve the new FID.</p></section> <section><p class="_code-tab"><strong>JavaScript</strong></p>
 <p>Web apps can subscribe to the <code translate="no" dir="ltr">onIdChange</code> hook.</p> <p>Whenever a new FID is created, the subscribed callback is triggered:</p> 
-<pre data-language="">await firebase.installations().onIdChange((newId) =&gt; {
+<pre data-language="">import { getInstallations, onIdChange } from "firebase/installations";
+
+const installations = getInstallations();
+onIdChange(installations, (newId) =&gt; {
   console.log(newId);
   // TODO: Handle new installation ID.
 });</pre></section> <section><p class="_code-tab"><strong>Dart (Flutter)</strong></p>

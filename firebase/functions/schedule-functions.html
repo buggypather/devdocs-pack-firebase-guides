@@ -9,10 +9,6 @@ const {initializeApp} = require("firebase-admin/app");
 const {getAuth} = require("firebase-admin/auth");
 initializeApp();
 
-// The es6-promise-pool to limit the concurrency of promises.
-const PromisePool = /** @type {PromisePoolConstructor} */ (
-  require("es6-promise-pool")
-);
 // Maximum concurrent account deletions.
 const MAX_CONCURRENT = 3;
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
@@ -33,12 +29,11 @@ exports.accountcleanup = onSchedule("every day 00:00", async (event) =&gt; {
   // Fetch all user details.
   const inactiveUsers = await getInactiveUsers();
 
-  // Use a pool so that we delete maximum `MAX_CONCURRENT` users in parallel.
-  const promisePool = new PromisePool(
-      () =&gt; deleteInactiveUser(inactiveUsers),
-      MAX_CONCURRENT,
-  );
-  await promisePool.start();
+  // Delete at most `MAX_CONCURRENT` users in parallel.
+  for (let i = 0; i &lt; inactiveUsers.length; i += MAX_CONCURRENT) {
+    const batch = inactiveUsers.slice(i, i + MAX_CONCURRENT);
+    await Promise.allSettled(batch.map((user) =&gt; deleteInactiveUser(user)));
+  }
 
   logger.log("User cleanup finished");
 });

@@ -34,13 +34,13 @@ def hello_world(req: https_fn.Request) -&gt; https_fn.Response:
   const db = getFirestore();
   const today = new Date();
   const quoteOfTheMonthRef = db
-      .collection("quotes")
-      .doc(`${today.getFullYear()}`)
-      .collection("months")
-      .doc(`${today.getMonth()}`);
+    .collection("quotes")
+    .doc(`${today.getFullYear()}`)
+    .collection("months")
+    .doc(`${today.getMonth()}`);
 
   const DEFAULT_QUOTE =
-      "You miss 100% of the shots you don't take. -Wayne Gretzky";
+    "You miss 100% of the shots you don't take. -Wayne Gretzky";
   let quote;
   try {
     const quoteOfTheMonthDocSnap = await quoteOfTheMonthRef.get();
@@ -65,8 +65,7 @@ def hello_world(req: https_fn.Request) -&gt; https_fn.Response:
     }
   } catch (err) {
     // Attach an error object as the second argument
-    error("Unable to read quote from Firestore, sending default instead",
-        err);
+    error("Unable to read quote from Firestore, sending default instead", err);
 
     quote = DEFAULT_QUOTE;
   }
@@ -83,9 +82,9 @@ def get_inspirational_quote(req: https_fn.Request) -&gt; https_fn.Response:
     today = datetime.date.today()
     quote_of_the_month_ref = (
         firestore_client.collection("quotes")
-        .doc(str(today.year))
+        .document(str(today.year))
         .collection("months")
-        .doc(str(today.month))
+        .document(str(today.month))
     )
 
     default_quote = "Python has been an important part of Google since the beginning, and remains so as the system grows and evolves."
@@ -112,7 +111,7 @@ def get_inspirational_quote(req: https_fn.Request) -&gt; https_fn.Response:
                 date_requested=today.strftime("%Y-%m-%d"),
             )
             quote = default_quote
-    except:
+    except Exception:
         e = sys.exc_info()[0]
         # Attach an error object as the second argument
         logger.error("Unable to read quote from Firestore, sending default instead", error=e)
@@ -137,12 +136,14 @@ def get_inspirational_quote(req: https_fn.Request) -&gt; https_fn.Response:
 
 <pre data-language="python">@crashlytics_fn.on_regression_alert_published()
 def app_has_regression(alert: crashlytics_fn.CrashlyticsRegressionAlertEvent) -&gt; None:
-    logger.write(
-        severity="EMERGENCY",
-        message="Regression in production app",
-        issue=alert.data.payload.issue,
-        last_occurred=alert.data.payload.resolve_time,
-    )
+    # LogEntry is typed without extra structured-log keys in firebase-functions.
+    entry: dict[str, object] = {
+        "severity": logger.LogSeverity.EMERGENCY,
+        "message": "Regression in production app",
+        "issue": alert.data.payload.issue,
+        "last_occurred": alert.data.payload.resolve_time,
+    }
+    logger.write(entry)  # ty: ignore[invalid-argument-type]
     print(alert)
 </pre></section> </div> <h3 id="console-log">Using <code translate="no" dir="ltr">console.log</code>
 </h3> <p>The recommended solution for logging from a function is to use the logger SDK for your platform. With Node.js, you can instead use standard JavaScript logging calls such as <code translate="no" dir="ltr">console.log</code> and <code translate="no" dir="ltr">console.error</code>, but you first need to require a special module to patch the standard methods to work correctly:</p> 

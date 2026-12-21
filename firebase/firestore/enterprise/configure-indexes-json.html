@@ -1,0 +1,77 @@
+<h1>Configure indexes in a JSON file</h1> Cloud Firestore Enterprise edition does not create any indexes by default; you can define indexes as described in the <a href="index-overview-native">indexing overview</a>. <p>You can create, modify, and deploy custom indexes in the Firebase console or using the Firebase CLI. When using the Firebase CLI, you edit your index configuration JSON file (with the default filename <code translate="no" dir="ltr">firestore.indexes.json</code>), and then deploy using the <code translate="no" dir="ltr">firebase deploy</code> command.</p> <p>You can export indexes with the Firebase CLI using <code translate="no" dir="ltr">firebase firestore:indexes</code>.</p> <p>An index configuration file defines one object containing an <code translate="no" dir="ltr">indexes</code> array and an optional <code translate="no" dir="ltr">fieldOverrides</code> array. Here's an example:</p> 
+<pre>{
+  "indexes": [
+    {
+      "collectionGroup": "posts",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "author",
+          "arrayConfig": "CONTAINS"
+        },
+        {
+          "fieldPath": "timestamp",
+          "order": "DESCENDING"
+        }
+      ]
+    },
+    {
+      "collectionGroup": "coffee-beans",
+      "queryScope": "COLLECTION",
+      "fields": [
+        {
+          "fieldPath": "embedding_field",
+          "vectorConfig": {
+            "dimension": 256,
+            "flat": {}
+          }
+        }
+      ]
+    }
+  ],
+  "fieldOverrides": [
+
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "ttlField",
+      "ttl": true,
+      "indexes": []
+    }
+
+  ]
+}
+</pre> <h2 id="deploy-index-configuration">Deploy an index configuration</h2> <p>Deploy your index configuration with the <code translate="no" dir="ltr">firebase deploy</code> command. If you only want to deploy indexes for the databases configured in your project, add the <code translate="no" dir="ltr">--only firestore:indexes</code> flag. Learn about the <a href="../../cli#partial_deploys">options for this command</a> in the Firebase CLI documentation.</p> <p>To list deployed indexes, run the <code translate="no" dir="ltr">firebase firestore:indexes</code> command. Add the <code translate="no" dir="ltr">--database=<var translate="no">DATABASE_ID</var></code> flag to list indexes for a database other than your project's default database.</p> <aside class="special"><strong>Important:</strong><span> If you make edits to the indexes using the Firebase console, make sure that you also update your local indexes file. Learn more about <a href="indexing-native">managing indexes</a>.</span></aside>  <h2 id="json-format">JSON format</h2> <p>The index configuration JSON file consists of two top-level arrays:</p> <ul> <li><p><a href="#indexes"><code translate="no" dir="ltr">indexes</code></a> for defining single-field, composite, and vector indexes</p></li> <li><p><a href="#field-overrides"><code translate="no" dir="ltr">fieldOverrides</code></a> for configuring TTL policies.</p></li> </ul> <h3 id="indexes">Indexes</h3> <p>The schema for one object in the <code translate="no" dir="ltr">indexes</code> array is as follows. Optional properties are identified with the <code translate="no" dir="ltr">?</code> character.</p> <p>Cloud Firestore document fields can only be indexed in one mode, thus a field object can only contain one of the <code translate="no" dir="ltr">order</code>, <code translate="no" dir="ltr">arrayConfig</code>, and <code translate="no" dir="ltr">vectorConfig</code> properties.</p> 
+<pre>  collectionGroup: string  // Labeled "Collection ID" in the Firebase console
+  queryScope: string       // One of "COLLECTION", "COLLECTION_GROUP"
+  apiScope?: string        // For Native mode, omit or set to "ANY_API". For MongoDB compatibility, use "MONGODB_COMPATIBLE_API"
+  multikey?: boolean       // Indicates if this is a multikey index (only applies to "MONGODB_COMPATIBLE_API")
+  density?: string         // One of "SPARSE_ANY" or "DENSE"
+  fields: array
+    fieldPath: string
+    order?: string         // One of "ASCENDING", "DESCENDING"; excludes arrayConfig and vectorConfig properties
+    arrayConfig?: string   // If this parameter used, must be "CONTAINS"; excludes order and vectorConfig properties
+    vectorConfig?: object  // Indicates that this is a vector index; excludes order and arrayConfig properties
+      dimension: number    // The resulting index will only include vectors of this dimension
+      flat: {}             // Indicates the vector index is a flat index
+</pre> <p>Note that some fields and properties are specific to Cloud Firestore editions, while some fields are shared. If needed, see the <a href="../query-data/configure-indexes-json#indexes">Standard edition schema</a>.</p>  <h3 id="field-overrides">Field overrides</h3> <p>The schema for one object in the <code translate="no" dir="ltr">fieldOverrides</code> array is as follows. Optional properties are identified with the <code translate="no" dir="ltr">?</code> character.</p> Cloud Firestore Enterprise edition does not support single-field index overrides; use <code translate="no" dir="ltr">fieldOverrides</code> only to configure TTL policies (leave <code translate="no" dir="ltr">indexes</code> empty as <code translate="no" dir="ltr">[]</code> or omit it). 
+<pre>  collectionGroup: string  // Labeled "Collection ID" in the Firebase console
+  fieldPath: string
+  ttl?: boolean            // Set specified field to have TTL policy and be eligible for deletion
+  indexes?: array          // Leave empty ([]) or omit; Enterprise edition does not support field index overrides
+</pre> <h4 id="ttl-policy">TTL policy</h4> <p>A TTL policy can be enabled or disabled using the <code translate="no" dir="ltr">fieldOverrides</code> array as follows:</p> 
+<pre>{
+  "fieldOverrides": [
+    {
+      "collectionGroup": "posts",
+      "fieldPath": "ttlField",
+      "ttl": true,
+      "indexes": []
+    }
+  ]
+}
+</pre> <p>For more information about time to live (TTL) policies, see <a href="ttl">Manage data retention with TTL policies</a>.</p> <div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/firestore/enterprise/configure-indexes-json" class="_attribution-link">https://firebase.google.com/docs/firestore/enterprise/configure-indexes-json</a>
+  </p>
+</div>

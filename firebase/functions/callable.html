@@ -10,7 +10,7 @@ const sanitizer = require("./sanitizer");
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python"># Dependencies for callable functions.
-from firebase_functions import https_fn, options
+from firebase_functions import https_fn
 
 # Dependencies for writing to Realtime Database.
 from firebase_admin import db, initialize_app
@@ -18,6 +18,7 @@ from firebase_admin import db, initialize_app
 
 <pre data-language="">// Dependencies for callable functions.
 import 'package:firebase_functions/firebase_functions.dart';
+
 </pre></section> </div> <p>Use the request handler for your platform to create an HTTPS callable function. This method takes a request parameter:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">// Saves a message to the Firebase Realtime Database but sanitizes the
@@ -102,20 +103,24 @@ return CallableResult({
 <pre data-language="javascript">// Saving the new message to the Realtime Database.
 const sanitizedMessage = sanitizer.sanitizeText(text); // Sanitize message.
 
-return getDatabase().ref("/messages").push({
-  text: sanitizedMessage,
-  author: {uid, name, picture, email},
-}).then(() =&gt; {
-  logger.info("New Message written");
-  // Returning the sanitized message to the client.
-  return {text: sanitizedMessage};
-})
+return (
+  getDatabase()
+    .ref("/messages")
+    .push({
+      text: sanitizedMessage,
+      author: {uid, name, picture, email},
+    })
+    .then(() =&gt; {
+      logger.info("New Message written");
+      // Returning the sanitized message to the client.
+      return {text: sanitizedMessage};
+    })
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python"># Saving the new message to the Realtime Database.
 sanitized_message = sanitize_text(text)  # Sanitize message.
 db.reference("/messages").push(
-    {  # type: ignore
+    {
         "text": sanitized_message,
         "author": {"uid": uid, "name": name, "picture": picture, "email": email},
     }
@@ -132,18 +137,18 @@ return {"text": sanitized_message}
 
   // fetch forecast data for all requested locations
   const allRequests = request.data.locations.map(
-      async ({latitude, longitude}) =&gt; {
-        const forecast = await weatherForecastApi(latitude, longitude);
-        const result = {latitude, longitude, forecast};
+    async ({latitude, longitude}) =&gt; {
+      const forecast = await weatherForecastApi(latitude, longitude);
+      const result = {latitude, longitude, forecast};
 
-        // clients that support streaming will have each
-        // forecast streamed to them as they complete
-        if (request.acceptsStreaming) {
-          response.sendChunk(result);
-        }
+      // clients that support streaming will have each
+      // forecast streamed to them as they complete
+      if (request.acceptsStreaming) {
+        response.sendChunk(result);
+      }
 
-        return result;
-      },
+      return result;
+    },
   );
 
   // Return the full set of data to all clients
@@ -320,14 +325,19 @@ void main(List&lt;String&gt; args) {
 <pre data-language="javascript">// Checking attribute.
 if (!(typeof text === "string") || text.length === 0) {
   // Throwing an HttpsError so that the client gets the error details.
-  throw new HttpsError("invalid-argument", "The function must be called " +
-          "with one arguments \"text\" containing the message text to add.");
+  throw new HttpsError(
+    "invalid-argument",
+    "The function must be called " +
+      'with one arguments "text" containing the message text to add.',
+  );
 }
 // Checking that the user is authenticated.
 if (!request.auth) {
   // Throwing an HttpsError so that the client gets the error details.
-  throw new HttpsError("failed-precondition", "The function must be " +
-          "called while authenticated.");
+  throw new HttpsError(
+    "failed-precondition",
+    "The function must be " + "called while authenticated.",
+  );
 }
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
@@ -365,7 +375,7 @@ firebase deploy --only functions:addMessage
 <p>Follow the instructions to <a href="../ios/setup">add Firebase to your Apple app</a>.</p> <p>Use Swift Package Manager to install and manage Firebase dependencies.</p> <aside class="note">Visit <a href="../ios/installation-methods">our installation guide</a> to learn about the different ways you can add Firebase SDKs to your Apple project. </aside> <ol> <li>In Xcode, with your app project open, navigate to <b>File &gt; Add Packages</b>.</li> <li>When prompted, add the Firebase Apple platforms SDK repository:</li> 
 <pre data-language="">  https://github.com/firebase/firebase-ios-sdk.git</pre> <aside class="note"> <b>Note:</b> New projects should use the default (latest) SDK version, but you can choose an older version if needed. </aside> <li>Choose the Cloud Functions library.</li> <li>Add the <code translate="no" dir="ltr">-ObjC</code> flag to the <i>Other Linker Flags</i> section of your target's build settings.</li> <li> When finished, Xcode will automatically begin resolving and downloading your dependencies in the background. </li> </ol></section> <section><p class="_code-tab"><strong>Web (modular API)</strong></p>
 <ol> <li>Follow the instructions to <a href="../web/setup">add Firebase to your Web app</a>. Make sure to run the following command from your terminal: 
-<pre data-language="javascript">npm install firebase@13.5.0 --save</pre>
+<pre data-language="javascript">npm install firebase@13.5.1 --save</pre>
 </li> <li>
 <p>Manually require both Firebase core and Cloud Functions:</p> 
 <pre data-language="javascript"> import { initializeApp } from 'firebase/app';

@@ -18,17 +18,18 @@
 
 <pre>// Listens for new messages added to /messages/:pushId/original and creates an
 // uppercase version of the message to /messages/:pushId/uppercase
-exports.makeUppercase = functions.database.ref('/messages/{pushId}/original')
-    .onCreate((snapshot, context) =&gt; {
-      // Grab the current value of what was written to the Realtime Database.
-      const original = snapshot.val();
-      functions.logger.log('Uppercasing', context.params.pushId, original);
-      const uppercase = original.toUpperCase();
-      // You must return a Promise when performing asynchronous tasks inside a Functions such as
-      // writing to the Firebase Realtime Database.
-      // Setting an "uppercase" sibling in the Realtime Database returns a Promise.
-      return snapshot.ref.parent.child('uppercase').set(uppercase);
-    });</pre> <h3 id="access-user-auth-info">Access user authentication information</h3> <p>From <a href="https://firebase.google.com/docs/reference/functions/firebase-functions.eventcontext#eventcontextauth"><code translate="no" dir="ltr">EventContext.auth</code></a> and <a href="https://firebase.google.com/docs/reference/functions/firebase-functions.eventcontext#eventcontextauthtype"><code translate="no" dir="ltr">EventContext.authType</code></a>, you can access the user information, including permissions, for the user that triggered a function. This can be useful for enforcing security rules, allowing your function to complete different operations based on the user's level of permissions:</p> 
+exports.makeUppercase = functions.database
+  .ref("/messages/{pushId}/original")
+  .onCreate((snapshot, context) =&gt; {
+    // Grab the current value of what was written to the Realtime Database.
+    const original = snapshot.val();
+    functions.logger.log("Uppercasing", context.params.pushId, original);
+    const uppercase = original.toUpperCase();
+    // You must return a Promise when performing asynchronous tasks inside a Functions such as
+    // writing to the Firebase Realtime Database.
+    // Setting an "uppercase" sibling in the Realtime Database returns a Promise.
+    return snapshot.ref.parent.child("uppercase").set(uppercase);
+  });</pre> <h3 id="access-user-auth-info">Access user authentication information</h3> <p>From <a href="https://firebase.google.com/docs/reference/functions/firebase-functions.eventcontext#eventcontextauth"><code translate="no" dir="ltr">EventContext.auth</code></a> and <a href="https://firebase.google.com/docs/reference/functions/firebase-functions.eventcontext#eventcontextauthtype"><code translate="no" dir="ltr">EventContext.authType</code></a>, you can access the user information, including permissions, for the user that triggered a function. This can be useful for enforcing security rules, allowing your function to complete different operations based on the user's level of permissions:</p> 
 <pre>const functions = require('firebase-functions/v1');
 const admin = require('firebase-admin');
 

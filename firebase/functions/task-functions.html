@@ -15,31 +15,28 @@ const {getStorage} = require("firebase-admin/storage");
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python"># Dependencies for task queue functions.
-from google.cloud import tasks_v2
 import requests
-from firebase_functions.options import RetryConfig, RateLimits, SupportedRegion
+from firebase_functions.options import RetryConfig, RateLimits
 
 # Dependencies for image backup.
 from datetime import datetime, timedelta
-import json
 import pathlib
 from urllib.parse import urlparse
 from firebase_admin import initialize_app, storage, functions
 from firebase_functions import https_fn, tasks_fn, params
-import google.auth
-from google.auth.transport.requests import AuthorizedSession
 </pre></section> </div> <p>Use <a href="https://firebase.google.com/docs/reference/functions/2nd-gen/node/firebase-functions.tasks#tasksontaskdispatched"><code translate="no" dir="ltr">onTaskDispatched</code></a> or <a href="https://firebase.google.com/docs/reference/functions/2nd-gen/python/firebase_functions.tasks_fn"><code translate="no" dir="ltr">on_task_dispatched</code></a> for task queue functions. When writing a task queue function you can set per-queue retry and rate- limiting configuration.</p> <h4 id="configure_task_queue_functions">Configure task queue functions</h4> <p>Task queue functions come with a powerful set of configuration settings to precisely control rate limits and retry behavior of a task queue:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">exports.backupapod = onTaskDispatched(
-    {
-      retryConfig: {
-        maxAttempts: 5,
-        minBackoffSeconds: 60,
-      },
-      rateLimits: {
-        maxConcurrentDispatches: 6,
-      },
-    }, async (req) =&gt; {
+  {
+    retryConfig: {
+      maxAttempts: 5,
+      minBackoffSeconds: 60,
+    },
+    rateLimits: {
+      maxConcurrentDispatches: 6,
+    },
+  },
+  async (req) =&gt; {
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python">@tasks_fn.on_task_dispatched(
@@ -63,37 +60,38 @@ def backupapod(req: tasks_fn.CallableRequest) -&gt; str:
 <pre>$ firebase deploy --only functions:backupapod
 </pre> <p>When deploying a task queue function for the first time, the CLI creates a task queue in Cloud Tasks with options (rate limiting and retry) specified in your source code.</p> <p>If you encounter permissions errors when deploying functions, make sure that the appropriate <a href="../projects/iam/permissions#functions">IAM roles</a> are assigned to the user running the deployment commands.</p> <h2 id="enqueue-task-q-function">Enqueue task queue functions</h2> <p>Task queue functions can be enqueued in Cloud Tasks from a trusted server environment like Cloud Functions for Firebase using the Firebase Admin SDK for Node.js or Google Cloud libraries for Python. If you're new to the Admin SDKs, see <a href="../admin/setup">Add Firebase to a server</a> to get started.</p> <p>A typical flow creates a new task, enqueues it in Cloud Tasks, and sets the configuration for the task:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
-<pre data-language="javascript">exports.enqueuebackuptasks = onRequest(
-    async (_request, response) =&gt; {
-      const queue = getFunctions().taskQueue("backupapod");
+<pre data-language="javascript">exports.enqueuebackuptasks = onRequest(async (_request, response) =&gt; {
+  const queue = getFunctions().taskQueue("backupapod");
 
-      const enqueues = [];
-      for (let i = 0; i &lt;= BACKUP_COUNT; i += 1) {
-        const iteration = Math.floor(i / HOURLY_BATCH_SIZE);
-        // Delay each batch by N * hour
-        const scheduleDelaySeconds = iteration * (60 * 60);
+  const enqueues = [];
+  for (let i = 0; i &lt;= BACKUP_COUNT; i += 1) {
+    const iteration = Math.floor(i / HOURLY_BATCH_SIZE);
+    // Delay each batch by N * hour
+    const scheduleDelaySeconds = iteration * (60 * 60);
 
-        const backupDate = new Date(BACKUP_START_DATE);
-        backupDate.setDate(BACKUP_START_DATE.getDate() + i);
-        // Extract just the date portion (YYYY-MM-DD) as string.
-        const date = backupDate.toISOString().substring(0, 10);
-        enqueues.push(
-            queue.enqueue({date}, {
-              scheduleDelaySeconds,
-              dispatchDeadlineSeconds: 60 * 5, // 5 minutes
-            }),
-        );
-      }
-      await Promise.all(enqueues);
-      response.sendStatus(200);
-    });
+    const backupDate = new Date(BACKUP_START_DATE);
+    backupDate.setDate(BACKUP_START_DATE.getDate() + i);
+    // Extract just the date portion (YYYY-MM-DD) as string.
+    const date = backupDate.toISOString().substring(0, 10);
+    enqueues.push(
+      queue.enqueue(
+        {date},
+        {
+          scheduleDelaySeconds,
+          dispatchDeadlineSeconds: 60 * 5, // 5 minutes
+        },
+      ),
+    );
+  }
+  await Promise.all(enqueues);
+  response.sendStatus(200);
+});
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python">@https_fn.on_request()
 def enqueuebackuptasks(_: https_fn.Request) -&gt; https_fn.Response:
     """Adds backup tasks to a Cloud Tasks queue."""
     task_queue = functions.task_queue("backupapod")
-    target_uri = get_function_url("backupapod")
 
     for i in range(BACKUP_COUNT):
         batch = i // HOURLY_BATCH_SIZE
@@ -109,7 +107,6 @@ def enqueuebackuptasks(_: https_fn.Request) -&gt; https_fn.Response:
         task_options = functions.TaskOptions(
             schedule_time=schedule_time,
             dispatch_deadline_seconds=dispatch_deadline_seconds,
-            uri=target_uri,
         )
         task_queue.enqueue(body, task_options)
     return https_fn.Response(status=200, response=f"Enqueued {BACKUP_COUNT} tasks")

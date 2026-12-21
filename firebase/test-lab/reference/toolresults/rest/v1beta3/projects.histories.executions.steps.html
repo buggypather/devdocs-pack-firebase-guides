@@ -1,0 +1,266 @@
+<h1>REST Resource: projects.histories.executions.steps</h1> <meta itemprop="name" content="projects.histories.executions.steps"> <meta itemprop="path" content="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.steps"> <section id="/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.steps"> <ul class="toc"> <li>
+<a href="#Step">Resource: Step</a> <ul> <li><a href="#Step.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#TestExecutionStep">TestExecutionStep</a> <ul> <li><a href="#TestExecutionStep.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#ToolExecution">ToolExecution</a> <ul> <li><a href="#ToolExecution.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#ToolExitCode">ToolExitCode</a> <ul> <li><a href="#ToolExitCode.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#TestIssue">TestIssue</a> <ul> <li><a href="#TestIssue.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#Any">Any</a> <ul> <li><a href="#Any.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#Severity">Severity</a></li> <li><a href="#Type">Type</a></li> <li><a href="#Category">Category</a></li> <li>
+<a href="#TestTiming">TestTiming</a> <ul> <li><a href="#TestTiming.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#ToolExecutionStep">ToolExecutionStep</a> <ul> <li><a href="#ToolExecutionStep.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#MultiStep">MultiStep</a> <ul> <li><a href="#MultiStep.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#PrimaryStep">PrimaryStep</a> <ul> <li><a href="#PrimaryStep.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li>
+<a href="#IndividualOutcome">IndividualOutcome</a> <ul> <li><a href="#IndividualOutcome.SCHEMA_REPRESENTATION">JSON representation</a></li> </ul> </li> <li><a href="#METHODS_SUMMARY">Methods</a></li> </ul> <section id="Step"> <h2 id="resource:-step">Resource: Step</h2> <section id="Step.description"> <p>A Step represents a single operation performed as part of Execution. A step can be used to represent the execution of a tool ( for example a test runner execution or an execution of a compiler).</p>
+<p>Steps can overlap (for instance two steps might have the same start time if some operations are done in parallel).</p>
+<p>Here is an example, let's consider that we have a continuous build is executing a test runner for each iteration. The workflow would look like: - user creates a Execution with id 1 - user creates a TestExecutionStep with id 100 for Execution 1 - user update TestExecutionStep with id 100 to add a raw xml log + the service parses the xml logs and returns a TestExecutionStep with updated TestResult(s). - user update the status of TestExecutionStep with id 100 to COMPLETE</p>
+<p>A Step can be updated until its state is set to COMPLETE at which points it becomes immutable.</p> </section> <section id="Step.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "stepId": string,
+  "creationTime": {
+    object (Timestamp)
+  },
+  "completionTime": {
+    object (Timestamp)
+  },
+  "name": string,
+  "description": string,
+  "state": enum (State),
+  "outcome": {
+    object (Outcome)
+  },
+  "hasImages": boolean,
+  "labels": {
+    string: string,
+    ...
+  },
+  "dimensionValue": {
+    string: string,
+    ...
+  },
+  "runDuration": {
+    object (Duration)
+  },
+  "deviceUsageDuration": {
+    object (Duration)
+  },
+  "multiStep": {
+    object (MultiStep)
+  },
+
+  // Union field step can be only one of the following:
+  "testExecutionStep": {
+    object (TestExecutionStep)
+  },
+  "toolExecutionStep": {
+    object (ToolExecutionStep)
+  }
+  // End of list of possible types for union field step.
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="Step.FIELDS"> <table class="properties responsive fixed" id="Step.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="Step.FIELDS.step_id"> <td><code translate="no" dir="ltr">stepId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A unique identifier within a Execution for this Step.</p>
+<p>Returns INVALID_ARGUMENT if this field is set or overwritten by the caller.</p> <ul> <li>In response: always set</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Step.FIELDS.creation_time_json"> <td><code translate="no" dir="ltr">creationTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>The time when the step was created.</p> <ul> <li>In response: always set</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Step.FIELDS.completion_time_json"> <td><code translate="no" dir="ltr">completionTime</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="timestamp">Timestamp</a></code>)</code></p> <p>The time when the step status was set to complete.</p>
+<p>This value will be set automatically when state transitions to COMPLETE.</p> <ul> <li>In response: set if the execution state is COMPLETE.</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Step.FIELDS.name"> <td><code translate="no" dir="ltr">name</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A short human-readable name to display in the UI. Maximum of 100 characters. For example: Clean build</p>
+<p>A PRECONDITION_FAILED will be returned upon creating a new step if it shares its name and dimensionValue with an existing step. If two steps represent a similar action, but have different dimension values, they should share the same name. For instance, if the same set of tests is run on two different platforms, the two steps should have the same name.</p> <ul> <li>In response: always set</li> <li>In create request: always set</li> <li>In update request: never set</li> </ul> </td> </tr> <tr id="Step.FIELDS.description"> <td><code translate="no" dir="ltr">description</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A description of this tool For example: mvn clean package -D skipTests=true</p> <ul> <li>In response: present if set by create/update request</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.state"> <td><code translate="no" dir="ltr">state</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="state">State</a></code>)</code></p> <p>The initial state is IN_PROGRESS. The only legal state transitions are * IN_PROGRESS -&gt; COMPLETE</p>
+<p>A PRECONDITION_FAILED will be returned if an invalid transition is requested.</p>
+<p>It is valid to create Step with a state set to COMPLETE. The state can only be set to COMPLETE once. A PRECONDITION_FAILED will be returned if the state is set to COMPLETE multiple times.</p> <ul> <li>In response: always set</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.outcome"> <td><code translate="no" dir="ltr">outcome</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="outcome">Outcome</a></code>)</code></p> <p>Classification of the result, for example into SUCCESS or FAILURE</p> <ul> <li>In response: present if set by create/update request</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.has_images"> <td><code translate="no" dir="ltr">hasImages</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">boolean</code></p> <p>Whether any of the outputs of this step are images whose thumbnails can be fetched with thumbnails.list.</p> <ul> <li>In response: always set</li> <li>In create/update request: never set</li> </ul> </td> </tr> <tr id="Step.FIELDS.labels"> <td><code translate="no" dir="ltr">labels</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">map (key: string, value: string)</code></p> <p>Arbitrary user-supplied key/value pairs that are associated with the step.</p>
+<p>Users are responsible for managing the key namespace such that keys don't accidentally collide.</p>
+<p>An INVALID_ARGUMENT will be returned if the number of labels exceeds 100 or if the length of any of the keys or values exceeds 100 characters.</p> <ul> <li>In response: always set</li> <li>In create request: optional</li> <li>In update request: optional; any new key/value pair will be added to the map, and any new value for an existing key will update that key's value</li> </ul>
+<p>An object containing a list of <code translate="no" dir="ltr">"key": value</code> pairs. Example: <code translate="no" dir="ltr">{ "name": "wrench", "mass": "1.3kg", "count": "3" }</code>.</p> </td> </tr> <tr id="Step.FIELDS.dimension_value"> <td><code translate="no" dir="ltr">dimensionValue</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">map (key: string, value: string)</code></p> <p>If the execution containing this step has any dimension_definition set, then this field allows the child to specify the values of the dimensions.</p>
+<p>The keys must exactly match the dimension_definition of the execution.</p>
+<p>For example, if the execution has <code translate="no" dir="ltr">dimension_definition = ['attempt', 'device']</code> then a step must define values for those dimensions, eg. <code translate="no" dir="ltr">dimensionValue = ['attempt': '1', 'device': 'Nexus 6']</code></p>
+<p>If a step does not participate in one dimension of the matrix, the value for that dimension should be empty string. For example, if one of the tests is executed by a runner which does not support retries, the step could have <code translate="no" dir="ltr">dimensionValue = ['attempt': '', 'device': 'Nexus 6']</code></p>
+<p>If the step does not participate in any dimensions of the matrix, it may leave dimensionValue unset.</p>
+<p>A PRECONDITION_FAILED will be returned if any of the keys do not exist in the dimension_definition of the execution.</p>
+<p>A PRECONDITION_FAILED will be returned if another step in this execution already has the same name and dimensionValue, but differs on other data fields, for example, step field is different.</p>
+<p>A PRECONDITION_FAILED will be returned if dimensionValue is set, and there is a dimension_definition in the execution which is not specified as one of the keys.</p> <ul> <li>In response: present if set by create</li> <li>In create request: optional</li> <li>In update request: never set</li> </ul>
+<p>An object containing a list of <code translate="no" dir="ltr">"key": value</code> pairs. Example: <code translate="no" dir="ltr">{ "name": "wrench", "mass": "1.3kg", "count": "3" }</code>.</p> </td> </tr> <tr id="Step.FIELDS.run_duration_json"> <td><code translate="no" dir="ltr">runDuration</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>How long it took for this step to run.</p>
+<p>If unset, this is set to the difference between creationTime and completionTime when the step is set to the COMPLETE state. In some cases, it is appropriate to set this value separately: For instance, if a step is created, but the operation it represents is queued for a few minutes before it executes, it would be appropriate not to include the time spent queued in its runDuration.</p>
+<p>PRECONDITION_FAILED will be returned if one attempts to set a runDuration on a step which already has this field set.</p> <ul> <li>In response: present if previously set; always present on COMPLETE step</li> <li>In create request: optional</li> <li>In update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.device_usage_duration_json"> <td><code translate="no" dir="ltr">deviceUsageDuration</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>How much the device resource is used to perform the test.</p>
+<p>This is the device usage used for billing purpose, which is different from the runDuration, for example, infrastructure failure won't be charged for device usage.</p>
+<p>PRECONDITION_FAILED will be returned if one attempts to set a device_usage on a step which already has this field set.</p> <ul> <li>In response: present if previously set.</li> <li>In create request: optional</li> <li>In update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.multi_step"> <td><code translate="no" dir="ltr">multiStep</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#MultiStep">MultiStep</a></code>)</code></p> <p>Details when multiple steps are run with the same configuration as a group. These details can be used identify which group this step is part of. It also identifies the groups 'primary step' which indexes all the group members.</p> <ul> <li>In response: present if previously set.</li> <li>In create request: optional, set iff this step was performed more than once.</li> <li>In update request: optional</li> </ul> </td> </tr> <tr id="Step.FIELDS.oneof_step" class="alt"> <td colspan="2">
+<p>Union field <code translate="no" dir="ltr">step</code>.</p>
+<p><code translate="no" dir="ltr">step</code> can be only one of the following:</p>
+</td> </tr> <tr id="Step.FIELDS.test_execution_step"> <td><code translate="no" dir="ltr">testExecutionStep</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#TestExecutionStep">TestExecutionStep</a></code>)</code></p> <p>An execution of a test runner.</p> </td> </tr> <tr id="Step.FIELDS.tool_execution_step"> <td><code translate="no" dir="ltr">toolExecutionStep</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#ToolExecutionStep">ToolExecutionStep</a></code>)</code></p> <p>An execution of a tool (used for steps we don't explicitly support).</p> </td> </tr> </tbody> </table> </section> </section> <section id="TestExecutionStep"> <h2 id="testexecutionstep">TestExecutionStep</h2> <section id="TestExecutionStep.description"> <p>A step that represents running tests.</p>
+<p>It accepts ant-junit xml files which will be parsed into structured test results by the service. Xml file paths are updated in order to append more files, however they can't be deleted.</p>
+<p>Users can also add test results manually by using the test_result field.</p> </section> <section id="TestExecutionStep.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "testSuiteOverviews": [
+    {
+      object (TestSuiteOverview)
+    }
+  ],
+  "toolExecution": {
+    object (ToolExecution)
+  },
+  "testIssues": [
+    {
+      object (TestIssue)
+    }
+  ],
+  "testTiming": {
+    object (TestTiming)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="TestExecutionStep.FIELDS"> <table class="properties responsive fixed" id="TestExecutionStep.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="TestExecutionStep.FIELDS.test_suite_overviews"> <td><code translate="no" dir="ltr">testSuiteOverviews[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="testsuiteoverview">TestSuiteOverview</a></code>)</code></p> <p>List of test suite overview contents. This could be parsed from xUnit XML log by server, or uploaded directly by user. This references should only be called when test suites are fully parsed or uploaded.</p>
+<p>The maximum allowed number of test suite overviews per step is 1000.</p> <ul> <li>In response: always set</li> <li>In create request: optional</li> <li>In update request: never (use publishXunitXmlFiles custom method instead)</li> </ul> </td> </tr> <tr id="TestExecutionStep.FIELDS.tool_execution"> <td><code translate="no" dir="ltr">toolExecution</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#ToolExecution">ToolExecution</a></code>)</code></p> <p>Represents the execution of the test runner.</p>
+<p>The exit code of this tool will be used to determine if the test passed.</p> <ul> <li>In response: always set</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="TestExecutionStep.FIELDS.test_issues"> <td><code translate="no" dir="ltr">testIssues[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#TestIssue">TestIssue</a></code>)</code></p> <p>Issues observed during the test execution.</p>
+<p>For example, if the mobile app under test crashed during the test, the error message and the stack trace content can be recorded here to assist debugging.</p> <ul> <li>In response: present if set by create or update</li> <li>In create/update request: optional</li> </ul> </td> </tr> <tr id="TestExecutionStep.FIELDS.test_timing"> <td><code translate="no" dir="ltr">testTiming</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#TestTiming">TestTiming</a></code>)</code></p> <p>The timing break down of the test execution.</p> <ul> <li>In response: present if set by create or update</li> <li>In create/update request: optional</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="ToolExecution"> <h2 id="toolexecution">ToolExecution</h2> <section id="ToolExecution.description"> <p>An execution of an arbitrary tool. It could be a test runner or a tool copying artifacts or deploying code.</p> </section> <section id="ToolExecution.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "commandLineArguments": [
+    string
+  ],
+  "toolLogs": [
+    {
+      object (FileReference)
+    }
+  ],
+  "exitCode": {
+    object (ToolExitCode)
+  },
+  "toolOutputs": [
+    {
+      object (ToolOutputReference)
+    }
+  ]
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="ToolExecution.FIELDS"> <table class="properties responsive fixed" id="ToolExecution.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="ToolExecution.FIELDS.command_line_arguments"> <td><code translate="no" dir="ltr">commandLineArguments[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>The full tokenized command line including the program name (equivalent to argv in a C program).</p> <ul> <li>In response: present if set by create request</li> <li>In create request: optional</li> <li>In update request: never set</li> </ul> </td> </tr> <tr id="ToolExecution.FIELDS.tool_logs"> <td><code translate="no" dir="ltr">toolLogs[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="filereference">FileReference</a></code>)</code></p> <p>References to any plain text logs output the tool execution.</p>
+<p>This field can be set before the tool has exited in order to be able to have access to a live view of the logs while the tool is running.</p>
+<p>The maximum allowed number of tool logs per step is 1000.</p> <ul> <li>In response: present if set by create/update request</li> <li>In create request: optional</li> <li>In update request: optional, any value provided will be appended to the existing list</li> </ul> </td> </tr> <tr id="ToolExecution.FIELDS.exit_code"> <td><code translate="no" dir="ltr">exitCode</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#ToolExitCode">ToolExitCode</a></code>)</code></p> <p>Tool execution exit code. This field will be set once the tool has exited.</p> <ul> <li>In response: present if set by create/update request</li> <li>In create request: optional</li> <li>In update request: optional, a FAILED_PRECONDITION error will be returned if an exitCode is already set.</li> </ul> </td> </tr> <tr id="ToolExecution.FIELDS.tool_outputs"> <td><code translate="no" dir="ltr">toolOutputs[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="tooloutputreference">ToolOutputReference</a></code>)</code></p> <p>References to opaque files of any format output by the tool execution.</p>
+<p>The maximum allowed number of tool outputs per step is 1000.</p> <ul> <li>In response: present if set by create/update request</li> <li>In create request: optional</li> <li>In update request: optional, any value provided will be appended to the existing list</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="ToolExitCode"> <h2 id="toolexitcode">ToolExitCode</h2> <section id="ToolExitCode.description"> <p>Exit code from a tool execution.</p> </section> <section id="ToolExitCode.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "number": integer
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="ToolExitCode.FIELDS"> <table class="properties responsive fixed" id="ToolExitCode.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="ToolExitCode.FIELDS.number"> <td><code translate="no" dir="ltr">number</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">integer</code></p> <p>Tool execution exit code. A value of 0 means that the execution was successful.</p> <ul> <li>In response: always set</li> <li>In create/update request: always set</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="TestIssue"> <h2 id="testissue">TestIssue</h2> <section id="TestIssue.description"> <p>An issue detected occurring during a test execution.</p> </section> <section id="TestIssue.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "errorMessage": string,
+  "stackTrace": {
+    object (StackTrace)
+  },
+  "warning": {
+    object (Any)
+  },
+  "severity": enum (Severity),
+  "type": enum (Type),
+  "category": enum (Category)
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="TestIssue.FIELDS"> <table class="properties responsive fixed" id="TestIssue.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="TestIssue.FIELDS.error_message"> <td><code translate="no" dir="ltr">errorMessage</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A brief human-readable message describing the issue. Required.</p> </td> </tr> <tr id="TestIssue.FIELDS.stack_trace"> <td><code translate="no" dir="ltr">stackTrace<br><b>(deprecated)</b></code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="stacktrace">StackTrace</a></code>)</code></p> <aside class="warning"><p>This item is deprecated!</p></aside> <p>Deprecated in favor of stack trace fields inside specific warnings.</p> </td> </tr> <tr id="TestIssue.FIELDS.warning_json"> <td><code translate="no" dir="ltr">warning</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#Any">Any</a></code>)</code></p> <p>Warning message with additional details of the issue. Should always be a message from com.google.devtools.toolresults.v1.warnings</p> </td> </tr> <tr id="TestIssue.FIELDS.severity"> <td><code translate="no" dir="ltr">severity</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#Severity">Severity</a></code>)</code></p> <p>Severity of issue. Required.</p> </td> </tr> <tr id="TestIssue.FIELDS.type"> <td><code translate="no" dir="ltr">type</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#Type">Type</a></code>)</code></p> <p>Type of issue. Required.</p> </td> </tr> <tr id="TestIssue.FIELDS.category"> <td><code translate="no" dir="ltr">category</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#Category">Category</a></code>)</code></p> <p>Category of issue. Required.</p> </td> </tr> </tbody> </table> </section> </section> <section id="Any"> <h2 id="any">Any</h2> <section id="Any.description"> <p><code translate="no" dir="ltr">Any</code> contains an arbitrary serialized protocol buffer message along with a URL that describes the type of the serialized message.</p>
+<p>Protobuf library provides support to pack/unpack Any values in the form of utility functions or additional generated methods of the Any type.</p>
+<p>Example 1: Pack and unpack a message in C++.</p> 
+<pre>Foo foo = ...;
+Any any;
+any.PackFrom(foo);
+...
+if (any.UnpackTo(&amp;foo)) {
+  ...
+}
+</pre> <p>Example 2: Pack and unpack a message in Java.</p> 
+<pre>Foo foo = ...;
+Any any = Any.pack(foo);
+...
+if (any.is(Foo.class)) {
+  foo = any.unpack(Foo.class);
+}
+</pre> <p>Example 3: Pack and unpack a message in Python.</p> 
+<pre>foo = Foo(...)
+any = Any()
+any.Pack(foo)
+...
+if any.Is(Foo.DESCRIPTOR):
+  any.Unpack(foo)
+  ...
+</pre> <p>Example 4: Pack and unpack a message in Go</p> 
+<pre> foo := &amp;pb.Foo{...}
+ any, err := ptypes.MarshalAny(foo)
+ ...
+ foo := &amp;pb.Foo{}
+ if err := ptypes.UnmarshalAny(any, foo); err != nil {
+   ...
+ }
+</pre> <p>The pack methods provided by protobuf library will by default use 'type.googleapis.com/full.type.name' as the type URL and the unpack methods only use the fully qualified type name after the last '/' in the type URL, for example "foo.bar.com/x/y.z" will yield type name "y.z".</p> <section id="Any.description.subsection"> <h4 id="json">JSON</h4> <p>The JSON representation of an <code translate="no" dir="ltr">Any</code> value uses the regular representation of the deserialized, embedded message, with an additional field <code translate="no" dir="ltr">@type</code> which contains the type URL. Example:</p> 
+<pre>package google.profile;
+message Person {
+  string first_name = 1;
+  string last_name = 2;
+}
+
+{
+  "@type": "type.googleapis.com/google.profile.Person",
+  "firstName": &lt;string&gt;,
+  "lastName": &lt;string&gt;
+}
+</pre> <p>If the embedded message type is well-known and has a custom JSON representation, that representation will be embedded adding a field <code translate="no" dir="ltr">value</code> which holds the custom JSON in addition to the <code translate="no" dir="ltr">@type</code> field. Example (for message <code translate="no" dir="ltr"><a href="https://protobuf.dev/reference/protobuf/google.protobuf/#duration">google.protobuf.Duration</a></code>):</p> 
+<pre>{
+  "@type": "type.googleapis.com/google.protobuf.Duration",
+  "value": "1.212s"
+}
+</pre> </section> </section> <section id="Any.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "typeUrl": string,
+  "value": string
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="Any.FIELDS"> <table class="properties responsive fixed" id="Any.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="Any.FIELDS.type_url"> <td><code translate="no" dir="ltr">typeUrl</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>A URL/resource name that uniquely identifies the type of the serialized protocol buffer message. This string must contain at least one "/" character. The last segment of the URL's path must represent the fully qualified name of the type (as in <code translate="no" dir="ltr">path/google.protobuf.Duration</code>). The name should be in a canonical form (e.g., leading "." is not accepted).</p>
+<p>In practice, teams usually precompile into the binary all types that they expect it to use in the context of Any. However, for URLs which use the scheme <code translate="no" dir="ltr">http</code>, <code translate="no" dir="ltr">https</code>, or no scheme, one can optionally set up a type server that maps type URLs to message definitions as follows:</p> <ul> <li>If no scheme is provided, <code translate="no" dir="ltr">https</code> is assumed.</li> <li>An HTTP GET on the URL must yield a <code translate="no" dir="ltr"><a href="https://protobuf.dev/reference/protobuf/google.protobuf/#type">google.protobuf.Type</a></code> value in binary format, or produce an error.</li> <li>Applications are allowed to cache lookup results based on the URL, or have them precompiled into a binary to avoid any lookup. Therefore, binary compatibility needs to be preserved on changes to types. (Use versioned type names to manage breaking changes.)</li> </ul>
+<p>Note: this functionality is not currently available in the official protobuf release, and it is not used for type URLs beginning with type.googleapis.com.</p>
+<p>Schemes other than <code translate="no" dir="ltr">http</code>, <code translate="no" dir="ltr">https</code> (or the empty scheme) might be used with implementation specific semantics.</p> </td> </tr> <tr id="Any.FIELDS.value"> <td><code translate="no" dir="ltr">value</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string (<a href="https://developers.google.com/discovery/v1/type-format">bytes</a> format)</code></p> <p>Must be a valid serialized protocol buffer of the above specified type.</p>
+<p>A base64-encoded string.</p> </td> </tr> </tbody> </table> </section> </section> <section id="Severity"> <h2 id="severity">Severity</h2> <section id="Severity.description"> <p>Severities of issues.</p> </section> <section id="Severity.ENUM_VALUES"> <table class="constants responsive fixed" id="Severity.ENUM_VALUES-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Enums</th> </tr> </thead> <tbody> <tr id="Severity.ENUM_VALUES.unspecifiedSeverity"> <td><code class="apitype" translate="no" dir="ltr">unspecifiedSeverity</code></td> <td>Default unspecified severity. Do not use. For versioning only.</td> </tr> <tr id="Severity.ENUM_VALUES.info"> <td><code class="apitype" translate="no" dir="ltr">info</code></td> <td>Non critical issue, providing users with some info about the test run.</td> </tr> <tr id="Severity.ENUM_VALUES.suggestion"> <td><code class="apitype" translate="no" dir="ltr">suggestion</code></td> <td>Non critical issue, providing users with some hints on improving their testing experience, e.g., suggesting to use Game Loops.</td> </tr> <tr id="Severity.ENUM_VALUES.warning"> <td><code class="apitype" translate="no" dir="ltr">warning</code></td> <td>Potentially critical issue.</td> </tr> <tr id="Severity.ENUM_VALUES.severe"> <td><code class="apitype" translate="no" dir="ltr">severe</code></td> <td>Critical issue.</td> </tr> </tbody> </table> </section> </section> <section id="Type"> <h2 id="type">Type</h2> <section id="Type.description"> <p>Types of issues.</p> </section> <section id="Type.ENUM_VALUES"> <table class="constants responsive fixed" id="Type.ENUM_VALUES-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Enums</th> </tr> </thead> <tbody> <tr id="Type.ENUM_VALUES.unspecifiedType"> <td><code class="apitype" translate="no" dir="ltr">unspecifiedType</code></td> <td>Default unspecified type. Do not use. For versioning only.</td> </tr> <tr id="Type.ENUM_VALUES.fatalException"> <td><code class="apitype" translate="no" dir="ltr">fatalException</code></td> <td>Issue is a fatal exception.</td> </tr> <tr id="Type.ENUM_VALUES.nativeCrash"> <td><code class="apitype" translate="no" dir="ltr">nativeCrash</code></td> <td>Issue is a native crash.</td> </tr> <tr id="Type.ENUM_VALUES.anr"> <td><code class="apitype" translate="no" dir="ltr">anr</code></td> <td>Issue is an ANR crash.</td> </tr> <tr id="Type.ENUM_VALUES.unusedRoboDirective"> <td><code class="apitype" translate="no" dir="ltr">unusedRoboDirective</code></td> <td>Issue is an unused robo directive.</td> </tr> <tr id="Type.ENUM_VALUES.compatibleWithOrchestrator"> <td><code class="apitype" translate="no" dir="ltr">compatibleWithOrchestrator</code></td> <td>Issue is a suggestion to use orchestrator.</td> </tr> <tr id="Type.ENUM_VALUES.launcherActivityNotFound"> <td><code class="apitype" translate="no" dir="ltr">launcherActivityNotFound</code></td> <td>Issue with finding a launcher activity</td> </tr> <tr id="Type.ENUM_VALUES.startActivityNotFound"> <td><code class="apitype" translate="no" dir="ltr">startActivityNotFound</code></td> <td>Issue with resolving a user-provided intent to start an activity</td> </tr> <tr id="Type.ENUM_VALUES.incompleteRoboScriptExecution"> <td><code class="apitype" translate="no" dir="ltr">incompleteRoboScriptExecution</code></td> <td>A Robo script was not fully executed.</td> </tr> <tr id="Type.ENUM_VALUES.completeRoboScriptExecution"> <td><code class="apitype" translate="no" dir="ltr">completeRoboScriptExecution</code></td> <td>A Robo script was fully and successfully executed.</td> </tr> <tr id="Type.ENUM_VALUES.failedToInstall"> <td><code class="apitype" translate="no" dir="ltr">failedToInstall</code></td> <td>The APK failed to install.</td> </tr> <tr id="Type.ENUM_VALUES.availableDeepLinks"> <td><code class="apitype" translate="no" dir="ltr">availableDeepLinks</code></td> <td>The app-under-test has deep links, but none were provided to Robo.</td> </tr> <tr id="Type.ENUM_VALUES.nonSdkApiUsageViolation"> <td><code class="apitype" translate="no" dir="ltr">nonSdkApiUsageViolation</code></td> <td>App accessed a non-sdk Api.</td> </tr> <tr id="Type.ENUM_VALUES.nonSdkApiUsageReport"> <td><code class="apitype" translate="no" dir="ltr">nonSdkApiUsageReport</code></td> <td>App accessed a non-sdk Api (new detailed report)</td> </tr> <tr id="Type.ENUM_VALUES.encounteredNonAndroidUiWidgetScreen"> <td><code class="apitype" translate="no" dir="ltr">encounteredNonAndroidUiWidgetScreen</code></td> <td>Robo crawl encountered at least one screen with elements that are not Android UI widgets.</td> </tr> <tr id="Type.ENUM_VALUES.encounteredLoginScreen"> <td><code class="apitype" translate="no" dir="ltr">encounteredLoginScreen</code></td> <td>Robo crawl encountered at least one probable login screen.</td> </tr> <tr id="Type.ENUM_VALUES.performedGoogleLogin"> <td><code class="apitype" translate="no" dir="ltr">performedGoogleLogin</code></td> <td>Robo signed in with Google.</td> </tr> <tr id="Type.ENUM_VALUES.iosException"> <td><code class="apitype" translate="no" dir="ltr">iosException</code></td> <td>iOS App crashed with an exception.</td> </tr> <tr id="Type.ENUM_VALUES.iosCrash"> <td><code class="apitype" translate="no" dir="ltr">iosCrash</code></td> <td>iOS App crashed without an exception (e.g. killed).</td> </tr> <tr id="Type.ENUM_VALUES.performedMonkeyActions"> <td><code class="apitype" translate="no" dir="ltr">performedMonkeyActions</code></td> <td>Robo crawl involved performing some monkey actions.</td> </tr> <tr id="Type.ENUM_VALUES.usedRoboDirective"> <td><code class="apitype" translate="no" dir="ltr">usedRoboDirective</code></td> <td>Robo crawl used a Robo directive.</td> </tr> <tr id="Type.ENUM_VALUES.usedRoboIgnoreDirective"> <td><code class="apitype" translate="no" dir="ltr">usedRoboIgnoreDirective</code></td> <td>Robo crawl used a Robo directive to ignore an UI element.</td> </tr> <tr id="Type.ENUM_VALUES.insufficientCoverage"> <td><code class="apitype" translate="no" dir="ltr">insufficientCoverage</code></td> <td>Robo did not crawl some potentially important parts of the app.</td> </tr> <tr id="Type.ENUM_VALUES.inAppPurchases"> <td><code class="apitype" translate="no" dir="ltr">inAppPurchases</code></td> <td>Robo crawl involved some in-app purchases.</td> </tr> <tr id="Type.ENUM_VALUES.crashDialogError"> <td><code class="apitype" translate="no" dir="ltr">crashDialogError</code></td> <td>Crash dialog was detected during the test execution</td> </tr> <tr id="Type.ENUM_VALUES.uiElementsTooDeep"> <td><code class="apitype" translate="no" dir="ltr">uiElementsTooDeep</code></td> <td>UI element depth is greater than the threshold</td> </tr> <tr id="Type.ENUM_VALUES.blankScreen"> <td><code class="apitype" translate="no" dir="ltr">blankScreen</code></td> <td>Blank screen is found in the Robo crawl</td> </tr> <tr id="Type.ENUM_VALUES.overlappingUiElements"> <td><code class="apitype" translate="no" dir="ltr">overlappingUiElements</code></td> <td>Overlapping UI elements are found in the Robo crawl</td> </tr> <tr id="Type.ENUM_VALUES.unityException"> <td><code class="apitype" translate="no" dir="ltr">unityException</code></td> <td>An uncaught Unity exception was detected (these don't crash apps).</td> </tr> <tr id="Type.ENUM_VALUES.deviceOutOfMemory"> <td><code class="apitype" translate="no" dir="ltr">deviceOutOfMemory</code></td> <td>Device running out of memory was detected</td> </tr> <tr id="Type.ENUM_VALUES.logcatCollectionError"> <td><code class="apitype" translate="no" dir="ltr">logcatCollectionError</code></td> <td>Problems detected while collecting logcat</td> </tr> <tr id="Type.ENUM_VALUES.detectedAppSplashScreen"> <td><code class="apitype" translate="no" dir="ltr">detectedAppSplashScreen</code></td> <td>Robo detected a splash screen provided by app (vs. Android OS splash screen).</td> </tr> <tr id="Type.ENUM_VALUES.assetIssue"> <td><code class="apitype" translate="no" dir="ltr">assetIssue</code></td> <td>There was an issue with the assets in this test.</td> </tr> </tbody> </table> </section> </section> <section id="Category"> <h2 id="category">Category</h2> <section id="Category.description"> <p>Categories of issues.</p> </section> <section id="Category.ENUM_VALUES"> <table class="constants responsive fixed" id="Category.ENUM_VALUES-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Enums</th> </tr> </thead> <tbody> <tr id="Category.ENUM_VALUES.unspecifiedCategory"> <td><code class="apitype" translate="no" dir="ltr">unspecifiedCategory</code></td> <td>Default unspecified category. Do not use. For versioning only.</td> </tr> <tr id="Category.ENUM_VALUES.common"> <td><code class="apitype" translate="no" dir="ltr">common</code></td> <td>Issue is not specific to a particular test kind (e.g., a native crash).</td> </tr> <tr id="Category.ENUM_VALUES.robo"> <td><code class="apitype" translate="no" dir="ltr">robo</code></td> <td>Issue is specific to Robo run.</td> </tr> </tbody> </table> </section> </section> <section id="TestTiming"> <h2 id="testtiming">TestTiming</h2> <section id="TestTiming.description"> <p>Testing timing break down to know phases.</p> </section> <section id="TestTiming.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "testProcessDuration": {
+    object (Duration)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="TestTiming.FIELDS"> <table class="properties responsive fixed" id="TestTiming.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="TestTiming.FIELDS.test_process_duration_json"> <td><code translate="no" dir="ltr">testProcessDuration</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>How long it took to run the test process.</p> <ul> <li>In response: present if previously set.</li> <li>In create/update request: optional</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="ToolExecutionStep"> <h2 id="toolexecutionstep">ToolExecutionStep</h2> <section id="ToolExecutionStep.description"> <p>Generic tool step to be used for binaries we do not explicitly support. For example: running cp to copy artifacts from one location to another.</p> </section> <section id="ToolExecutionStep.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "toolExecution": {
+    object (ToolExecution)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="ToolExecutionStep.FIELDS"> <table class="properties responsive fixed" id="ToolExecutionStep.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="ToolExecutionStep.FIELDS.tool_execution"> <td><code translate="no" dir="ltr">toolExecution</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#ToolExecution">ToolExecution</a></code>)</code></p> <p>A Tool execution.</p> <ul> <li>In response: present if set by create/update request</li> <li>In create/update request: optional</li> </ul> </td> </tr> </tbody> </table> </section> </section> <section id="MultiStep"> <h2 id="multistep">MultiStep</h2> <section id="MultiStep.description"> <p>Details when multiple steps are run with the same configuration as a group.</p> </section> <section id="MultiStep.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "primaryStepId": string,
+  "multistepNumber": integer,
+  "primaryStep": {
+    object (PrimaryStep)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="MultiStep.FIELDS"> <table class="properties responsive fixed" id="MultiStep.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="MultiStep.FIELDS.primary_step_id"> <td><code translate="no" dir="ltr">primaryStepId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> <p>Step Id of the primary (original) step, which might be this step.</p> </td> </tr> <tr id="MultiStep.FIELDS.multistep_number"> <td><code translate="no" dir="ltr">multistepNumber</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">integer</code></p> <p>Unique int given to each step. Ranges from 0(inclusive) to total number of steps(exclusive). The primary step is 0.</p> </td> </tr> <tr id="MultiStep.FIELDS.primary_step"> <td><code translate="no" dir="ltr">primaryStep</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#PrimaryStep">PrimaryStep</a></code>)</code></p> <p>Present if it is a primary (original) step.</p> </td> </tr> </tbody> </table> </section> </section> <section id="PrimaryStep"> <h2 id="primarystep">PrimaryStep</h2> <section id="PrimaryStep.description"> <p>Stores rollup test status of multiple steps that were run as a group and outcome of each individual step.</p> </section> <section id="PrimaryStep.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "rollUp": enum (OutcomeSummary),
+  "individualOutcome": [
+    {
+      object (IndividualOutcome)
+    }
+  ]
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="PrimaryStep.FIELDS"> <table class="properties responsive fixed" id="PrimaryStep.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="PrimaryStep.FIELDS.roll_up"> <td><code translate="no" dir="ltr">rollUp</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="outcomesummary">OutcomeSummary</a></code>)</code></p> <p>Rollup test status of multiple steps that were run with the same configuration as a group.</p> </td> </tr> <tr id="PrimaryStep.FIELDS.individual_outcome"> <td><code translate="no" dir="ltr">individualOutcome[]</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="projects.histories.executions.steps#IndividualOutcome">IndividualOutcome</a></code>)</code></p> <p>Step Id and outcome of each individual step.</p> </td> </tr> </tbody> </table> </section> </section> <section id="IndividualOutcome"> <h2 id="individualoutcome">IndividualOutcome</h2> <section id="IndividualOutcome.description"> <p>Step Id and outcome of each individual step that was run as a group with other steps with the same configuration.</p> </section> <section id="IndividualOutcome.SCHEMA_REPRESENTATION"> <table class="properties responsive fixed"> <thead> <tr> <th>JSON representation</th> </tr> </thead> <tbody> <tr> <td style="margin:0;padding:0;">
+
+<pre>{
+  "stepId": string,
+  "outcomeSummary": enum (OutcomeSummary),
+  "multistepNumber": integer,
+  "runDuration": {
+    object (Duration)
+  }
+}</pre>
+</td> </tr> </tbody> </table> </section> <section id="IndividualOutcome.FIELDS"> <table class="properties responsive fixed" id="IndividualOutcome.FIELDS-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2">Fields</th> </tr> </thead> <tbody> <tr id="IndividualOutcome.FIELDS.step_id"> <td><code translate="no" dir="ltr">stepId</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">string</code></p> </td> </tr> <tr id="IndividualOutcome.FIELDS.outcome_summary"> <td><code translate="no" dir="ltr">outcomeSummary</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">enum (<code translate="no" dir="ltr"><a href="outcomesummary">OutcomeSummary</a></code>)</code></p> </td> </tr> <tr id="IndividualOutcome.FIELDS.multistep_number"> <td><code translate="no" dir="ltr">multistepNumber</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">integer</code></p> <p>Unique int given to each step. Ranges from 0(inclusive) to total number of steps(exclusive). The primary step is 0.</p> </td> </tr> <tr id="IndividualOutcome.FIELDS.run_duration_json"> <td><code translate="no" dir="ltr">runDuration</code></td> <td> <p><code class="apitype" translate="no" dir="ltr">object (<code translate="no" dir="ltr"><a href="duration">Duration</a></code>)</code></p> <p>How long it took for this step to run.</p> </td> </tr> </tbody> </table> </section> </section> <section id="METHODS_SUMMARY"> <table class="methods responsive fixed" id="METHODS_SUMMARY-table"> <colgroup> <col width="25%"> <col> </colgroup> <thead> <tr> <th colspan="2"><h2 id="methods">Methods</h2></th> </tr> </thead> <tbody> <tr> <td> <h3 id="accessibilityclusters"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/accessibilityclusters">accessibilityClusters</a></code></h3>
+</td> <td> <p>Lists accessibility clusters for a given Step</p>
+<p>May return any of the following canonical error codes:</p> <ul> <li>PERMISSION_DENIED - if the user is not authorized to read project</li> <li>INVALID_ARGUMENT - if the request is malformed</li> <li>FAILED_PRECONDITION - if an argument in the request happens to be invalid; e.g.</li> </ul>
+</td> </tr> <tr> <td> <h3 id="create"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/create">create</a></code></h3>
+</td> <td> Creates a Step.</td> </tr> <tr> <td> <h3 id="get"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/get">get</a></code></h3>
+</td> <td> Gets a Step.</td> </tr> <tr> <td> <h3 id="getperfmetricssummary"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/getperfmetricssummary">getPerfMetricsSummary</a></code></h3>
+</td> <td> Retrieves a PerfMetricsSummary.</td> </tr> <tr> <td> <h3 id="list"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/list">list</a></code></h3>
+</td> <td> Lists Steps for a given Execution.</td> </tr> <tr> <td> <h3 id="patch"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/patch">patch</a></code></h3>
+</td> <td> Updates an existing Step with the supplied partial entity.</td> </tr> <tr> <td> <h3 id="publishxunitxmlfiles"><code translate="no" dir="ltr"><a href="projects.histories.executions.steps/publishxunitxmlfiles">publishXunitXmlFiles</a></code></h3>
+</td> <td> Publish xml files to an existing Step.</td> </tr> </tbody> </table> </section> </section><div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.steps" class="_attribution-link">https://firebase.google.com/docs/test-lab/reference/toolresults/rest/v1beta3/projects.histories.executions.steps</a>
+  </p>
+</div>

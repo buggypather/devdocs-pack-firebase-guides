@@ -1,0 +1,212 @@
+<h1>Migrate Game Center Sign-in from legacy playerID</h1> <p>Apple has <a href="https://developer.apple.com/documentation/gamekit/gkplayer/1521127-playerid/" class="external">deprecated <code translate="no" dir="ltr">GKPlayer.playerID</code></a> in favor of scoped identifiers (<code translate="no" dir="ltr">teamPlayerID</code> and <code translate="no" dir="ltr">gamePlayerID</code>). Starting in the Firebase Authentication Apple platforms SDK 10.5.0, Game Center Sign-in uses these scoped identifiers instead of <code translate="no" dir="ltr">playerID</code>.</p> <p>To protect player accounts, Firebase Authentication no longer migrates legacy <code translate="no" dir="ltr">playerID</code> accounts automatically during sign-in. Follow this two-phase guide when upgrading from SDK versions earlier than 10.5.0 so returning players keep their Firebase UID and saved progress.</p> <h2 id="do-i-need-to-migrate">Do I need to migrate?</h2> <p>Only apps with accounts created with the Firebase Authentication Apple SDK earlier than 10.5.0 are affected. This includes iOS games built with Unity or C++ that bundled an earlier Firebase Authentication Apple SDK underneath (or Flutter apps that called an earlier Apple SDK through custom native platform channels), as well as direct REST API callers that sent legacy <code translate="no" dir="ltr">playerId</code>.</p> <p>When upgrading, we recommend moving to the Firebase Authentication Apple SDK 11.6.0 or later (preferably the latest release). If you can't take the 11.x major version bump right now, 10.5.0 is the minimum supported version for this migration, and 10.29.0 (the final 10.x release) is recommended on 10.x. All version numbers in this guide refer to the underlying Firebase Authentication Apple SDK: for Unity and C++ apps, Apple SDK 11.0.0 starts in Unity and C++ SDK 12.2.0, and Apple SDK 11.6.0 starts in Unity and C++ SDK 12.5.0.</p> <table> <thead> <tr> <th>Your app's current state</th> <th>Impact if no action taken</th> <th>What to do</th> </tr> </thead> <tbody> <tr> <td>Launched app on SDK 10.5.0 or later</td> <td>None. All players already use scoped identifiers.</td> <td>No action needed.</td> </tr> <tr> <td>Currently on SDK earlier than 10.5.0</td> <td>Keeps working while on earlier than 10.5.0, but upgrading doesn't auto-match old UIDs.</td> <td>Ship Phase 1, then upgrade to SDK 11.6.0 or later and ship Phase 2.</td> </tr> <tr> <td>SDK 10.5.0 to 10.29.x with legacy players</td> <td>Migrated players are unaffected. Unmigrated players get <code translate="no" dir="ltr">AuthErrorCode.operationNotAllowed</code> on cold sign-in when iOS supplies legacy <code translate="no" dir="ltr">playerID</code>, or a new empty UID (<code translate="no" dir="ltr">isNewUser == true</code>) if <code translate="no" dir="ltr">playerID</code> is unavailable.</td> <td>Upgrade to SDK 11.6.0 or later and ship Phase 2.</td> </tr> <tr> <td>SDK 11.0.0 or later with legacy players</td> <td>Migrated players are unaffected. Unmigrated players get a new empty UID (<code translate="no" dir="ltr">isNewUser == true</code>) on cold sign-in.</td> <td>If on 11.0.0 to 11.5.0, upgrade to 11.6.0 or later (fixes Keychain bugs); then ship Phase 2.</td> </tr> </tbody> </table> <h2 id="phase-1">Phase 1: Prepare before upgrading (SDK earlier than 10.5.0)</h2> <p>Before upgrading, ship one update on your current earlier-than-10.5.0 SDK that links a secondary sign-in method (Sign in with Apple, Google Sign-In, or Email/Password) for active players:</p> 
+<pre>import FirebaseAuth
+
+func linkSecondaryProvider(credential: AuthCredential) async throws {
+  guard let user = Auth.auth().currentUser else { return }
+  // Links the secondary provider to the player's existing UID.
+  _ = try await user.link(with: credential)
+}
+</pre> <p>Give players time to adopt this build before you ship the Phase 2 SDK upgrade. (If your app targets iOS earlier than 13.0 or doesn't use Swift concurrency, use the completion-handler overload <code translate="no" dir="ltr">user.link(with: credential) { _, error in ... }</code> instead.) You can also store each player's <code translate="no" dir="ltr">uid</code> with a recovery code in your backend, or export accounts using <a href="../admin/manage-users#list_all_users"><code translate="no" dir="ltr">listUsers</code></a> in the Firebase Admin SDK.</p> <h2 id="phase-2">Phase 2: Migrate after upgrading to the latest SDK</h2> <p>After upgrading, every returning player takes one of two paths on launch depending on whether their iOS Keychain session is still active.</p> <h3 id="active-session">Active Firebase session</h3> <p>Firebase Authentication keeps sessions in the iOS Keychain across App Store updates, so most active players stay signed in (<code translate="no" dir="ltr">Auth.auth().currentUser != nil</code>) to their original UID. On launch, check cached <code translate="no" dir="ltr">user.providerData</code> for <code translate="no" dir="ltr">GameCenterAuthProvider.id</code> (<code translate="no" dir="ltr">"gc.apple.com"</code>), and reload the user only if the cached state looks unmigrated. If the provider exists and its <code translate="no" dir="ltr">uid</code> isn't already a migrated (strictly longer) identifier ending in <code translate="no" dir="ltr">teamPlayerID</code> or <code translate="no" dir="ltr">gamePlayerID</code>, unlink it and link a fresh Game Center credential.</p> <aside class="special"><strong>Important:</strong><span> Unlinking first is required because Firebase Authentication allows only one <code translate="no" dir="ltr">gc.apple.com</code> provider per account and throws <code translate="no" dir="ltr">AuthErrorCode.providerAlreadyLinked</code> otherwise.</span></aside>
+<pre>import FirebaseAuth
+import GameKit
+
+private let pendingGCMigrationUIDKey = "pendingGameCenterMigrationUID"
+
+func clearPendingGCMigration(forUID uid: String) {
+  if UserDefaults.standard.string(forKey: pendingGCMigrationUIDKey) == uid {
+    UserDefaults.standard.removeObject(forKey: pendingGCMigrationUIDKey)
+  }
+}
+
+/// Re-links a signed-in player's Game Center provider from legacy
+/// playerID to scoped identifiers while keeping their Firebase UID.
+/// Safe to call on every launch after GameKit auth succeeds.
+/// Serialize calls (for example, via an actor or an in-flight Task) because
+/// GKLocalPlayer.local.authenticateHandler can fire multiple times (such as
+/// on foreground transitions) and overlapping runs can race unlink/link.
+func migrateGameCenterIfNeeded(
+  allowLinkWithoutGameCenter: Bool = false
+) async throws {
+  // GameKit's scoped-ID verification signature API requires iOS 13.5 or later
+  // (macOS 10.15.5, tvOS 13.4.8); older OS versions fall back to legacy
+  // playerID credentials. Apps targeting iOS 13.5 or later (including SDK
+  // 12.0.0 or later) can omit this guard.
+  guard #available(iOS 13.5, macOS 10.15.5, tvOS 13.4.8, *) else {
+    return
+  }
+
+  guard let user = Auth.auth().currentUser,
+        GKLocalPlayer.local.isAuthenticated,
+        GKLocalPlayer.local.scopedIDsArePersistent() else {
+    return
+  }
+
+  let teamPlayerID = GKLocalPlayer.local.teamPlayerID
+  let gamePlayerID = GKLocalPlayer.local.gamePlayerID
+  guard !teamPlayerID.isEmpty &amp;&amp; !gamePlayerID.isEmpty else {
+    return
+  }
+
+  let pendingUID = UserDefaults.standard.string(
+    forKey: pendingGCMigrationUIDKey
+  )
+  let isMigrated: (UserInfo) -&gt; Bool = { gcInfo in
+    // Migrated records carry a prefix, while legacy records equal bare
+    // playerID (often identical to gamePlayerID), so require strictly longer.
+    let hasTeamID = gcInfo.uid.count &gt; teamPlayerID.count
+      &amp;&amp; gcInfo.uid.hasSuffix(teamPlayerID)
+    let hasGameID = gcInfo.uid.count &gt; gamePlayerID.count
+      &amp;&amp; gcInfo.uid.hasSuffix(gamePlayerID)
+    return hasTeamID || hasGameID
+  }
+
+  // Check cached providerData first to avoid an accounts:lookup RPC on every
+  // launch (and keep offline launches working) for migrated/non-GC accounts.
+  let cachedGCInfo = user.providerData.first {
+    $0.providerID == GameCenterAuthProvider.id
+  }
+  if let cachedGCInfo, isMigrated(cachedGCInfo) {
+    clearPendingGCMigration(forUID: user.uid)
+    return
+  }
+  if cachedGCInfo == nil
+    &amp;&amp; !allowLinkWithoutGameCenter
+    &amp;&amp; pendingUID != user.uid {
+    return
+  }
+
+  // Refresh from the server only when cached state looks unmigrated or
+  // pending, so secondary devices with stale caches don't re-run migration.
+  try await user.reload()
+
+  let gcInfo = user.providerData.first {
+    $0.providerID == GameCenterAuthProvider.id
+  }
+
+  if let gcInfo {
+    // Re-check server state in case another device already migrated.
+    if isMigrated(gcInfo) {
+      clearPendingGCMigration(forUID: user.uid)
+      return
+    }
+  } else {
+    // Match user.uid to avoid linking across accounts on shared devices.
+    guard allowLinkWithoutGameCenter || pendingUID == user.uid else {
+      return
+    }
+  }
+
+  let newCredential = try await GameCenterAuthProvider.getCredential()
+
+  // Unlink legacy playerID first to avoid .providerAlreadyLinked.
+  // Skipping unlink when gcInfo == nil makes retries idempotent if
+  // a network error occurred between unlink and link earlier.
+  if gcInfo != nil {
+    UserDefaults.standard.set(user.uid, forKey: pendingGCMigrationUIDKey)
+    _ = try await user.unlink(fromProvider: GameCenterAuthProvider.id)
+  }
+
+  do {
+    _ = try await user.link(with: newCredential)
+    clearPendingGCMigration(forUID: user.uid)
+  } catch let error as NSError
+    where error.domain == AuthErrors.domain
+      &amp;&amp; AuthErrorCode(rawValue: error.code) == .credentialAlreadyInUse {
+    // gc.apple.com was already unlinked from this UID. Only sign out to
+    // release the conflicting UID if this user has a secondary provider and
+    // you verify the conflicting UID is an empty temporary account. If you
+    // abort linking for a real or shared-device conflict, call
+    // clearPendingGCMigration(forUID: user.uid) so later launches don't retry.
+    throw error
+  }
+}
+</pre> <p>If the network drops between unlink and link, the Keychain session and pending migration UID stay intact. Calling <code translate="no" dir="ltr">migrateGameCenterIfNeeded</code> on the next launch skips unlink and finishes link. If link fails with <code translate="no" dir="ltr">credentialAlreadyInUse</code> after unlink, only sign out to release the conflicting UID when the user has a secondary provider and you confirm the conflicting UID is an empty temporary account (no saved progress and no other linked providers); keep sole-provider users signed in and recover via your backend (projects with auto-delete anonymous users enabled mark zero-provider accounts with a 30-day expiration). <code translate="no" dir="ltr">pendingGCMigrationUIDKey</code> stays set so retries complete once an empty conflicting UID is freed; call <code translate="no" dir="ltr">clearPendingGCMigration</code> for <code translate="no" dir="ltr">user.uid</code> if you abort linking for a real or shared-device conflict.</p> <aside class="caution"><strong>Caution:</strong><span> For shared iOS devices, if Player A is signed in to Firebase in Keychain and Player B switches into <strong>Settings &gt; Game Center</strong> on the same device, <code translate="no" dir="ltr">gcInfo.uid</code> doesn't match Player B's scoped IDs and this snippet unlinks Player A's Game Center ID and binds Player B to Player A's UID. If your app supports shared devices, detect Game Center account switches (or ask the player to confirm) before running automatic unlink and re-link.</span></aside> <h3 id="signed-out-player">Signed-out returning player</h3> <p>On the Firebase Authentication Apple SDK 11.0.0 or later (<code translate="no" dir="ltr">Auth.auth().currentUser == nil</code>), cold sign-in for an unmigrated player creates a brand-new empty UID with <code translate="no" dir="ltr">isNewUser == true</code>.</p> <aside class="caution"><strong>Caution:</strong><span> Prompt returning players to restore their account, and release the Game Center ID from the temporary empty UID before signing in with their secondary provider. Otherwise, <code translate="no" dir="ltr">link(with:)</code> fails with <code translate="no" dir="ltr">AuthErrorCode.credentialAlreadyInUse</code>.</span></aside> <p>If client-side account deletion is disabled on your project, or the session aged past the recent-login window, fall back to <code translate="no" dir="ltr">emptyUser.unlink(fromProvider: GameCenterAuthProvider.id)</code> to free the Game Center ID:</p> 
+<pre>import FirebaseAuth
+
+func signInWithGameCenter() async throws {
+  let gcCredential = try await GameCenterAuthProvider.getCredential()
+  let result = try await Auth.auth().signIn(with: gcCredential)
+
+  if result.additionalUserInfo?.isNewUser == true {
+    // Show onboarding with "Returning player? Restore account".
+    // Pass Auth.auth().currentUser?.uid to restoreReturningPlayerAccount
+    // if chosen.
+    return
+  }
+
+  // Already migrated or &gt;= 10.5.0 player; proceed into the game.
+}
+
+func restoreReturningPlayerAccount(
+  emptyUserUID: String?,
+  secondaryCredential: AuthCredential
+) async throws {
+  // 1. Free the Game Center ID from the empty UID first (if one was created).
+  // Require that the UID has no non-Game-Center providers so Settings callers
+  // can't accidentally delete a multi-provider account.
+  if let emptyUserUID,
+     let emptyUser = Auth.auth().currentUser,
+     emptyUser.uid == emptyUserUID,
+     emptyUser.providerData.allSatisfy({
+       $0.providerID == GameCenterAuthProvider.id
+     }) {
+    do {
+      try await emptyUser.delete()
+    } catch let error as NSError
+      where error.domain == AuthErrors.domain
+        &amp;&amp; (AuthErrorCode(rawValue: error.code) == .adminRestrictedOperation
+          || AuthErrorCode(rawValue: error.code) == .requiresRecentLogin) {
+      // Fallback if client deletion is disabled or session aged out.
+      // Check providerData so retries after a crash don't fail with
+      // .noSuchProvider if gc.apple.com was already unlinked.
+      if emptyUser.providerData.contains(where: {
+        $0.providerID == GameCenterAuthProvider.id
+      }) {
+        _ = try await emptyUser.unlink(
+          fromProvider: GameCenterAuthProvider.id
+        )
+      }
+    }
+  }
+
+  // 2. Restore the original Firebase UID via secondary provider.
+  let restoreResult: AuthDataResult
+  do {
+    restoreResult = try await Auth.auth().signIn(with: secondaryCredential)
+  } catch {
+    // Avoid leaving a providerless orphan emptyUser in Keychain if
+    // secondary sign-in is canceled or fails.
+    if let emptyUserUID,
+       let currentUser = Auth.auth().currentUser,
+       currentUser.uid == emptyUserUID,
+       currentUser.providerData.isEmpty {
+      try? Auth.auth().signOut()
+    }
+    throw error
+  }
+
+  // Don't bind Game Center if the player signed in with an unlinked
+  // secondary account that created a brand-new empty UID.
+  if restoreResult.additionalUserInfo?.isNewUser == true {
+    // Clean up the unexpected empty UID so it isn't left in Keychain, then
+    // prompt the player to sign in with the previously linked secondary account.
+    try? await restoreResult.user.delete()
+    if Auth.auth().currentUser?.uid == restoreResult.user.uid {
+      try? Auth.auth().signOut()
+    }
+    return
+  }
+
+  // 3. Replace legacy playerID with the new Game Center credential.
+  try await migrateGameCenterIfNeeded(allowLinkWithoutGameCenter: true)
+}
+</pre>
+<aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">signIn(with: gcCredential)</code> persists <code translate="no" dir="ltr">emptyUser</code> in Keychain immediately. If a returning player closes onboarding or notices missing progress later, future launches don't hit <code translate="no" dir="ltr">isNewUser == true</code>, so also expose <strong>Restore existing account</strong> in Settings (after confirming <code translate="no" dir="ltr">emptyUser</code> has no saved progress) and test that path. Projects with client sign-ups disabled (<code translate="no" dir="ltr">client.permissions.disabledUserSignup</code>) throw <code translate="no" dir="ltr">AuthErrorCode.adminRestrictedOperation</code> on cold sign-in instead of creating <code translate="no" dir="ltr">emptyUser</code> (call <code translate="no" dir="ltr">restoreReturningPlayerAccount</code> with <code translate="no" dir="ltr">emptyUserUID: nil</code>), and projects with <code translate="no" dir="ltr">beforeUserCreated</code> (<code translate="no" dir="ltr">beforeCreate</code>), <code translate="no" dir="ltr">beforeUserSignedIn</code> (<code translate="no" dir="ltr">beforeSignIn</code>), or <code translate="no" dir="ltr">onUserCreated</code> (<code translate="no" dir="ltr">onCreate</code>) triggers should expect them to fire on the temporary UID before deletion.</span></aside> <p>On the Firebase Authentication Apple SDK 10.5.0 to 10.29.x, cold sign-in throws <code translate="no" dir="ltr">AuthErrorCode.operationNotAllowed</code> without creating a duplicate UID when iOS supplies legacy <code translate="no" dir="ltr">playerID</code>, or creates a new empty UID (<code translate="no" dir="ltr">isNewUser == true</code>) if <code translate="no" dir="ltr">playerID</code> is unavailable (for example, <code translate="no" dir="ltr">GKPlayerIDNoLongerAvailable</code> on iOS 14 or later). Handle both outcomes: on <code translate="no" dir="ltr">operationNotAllowed</code>, call <code translate="no" dir="ltr">restoreReturningPlayerAccount</code> with <code translate="no" dir="ltr">emptyUserUID: nil</code> (signing in with the secondary provider and calling <code translate="no" dir="ltr">migrateGameCenterIfNeeded(allowLinkWithoutGameCenter: true)</code>), and on <code translate="no" dir="ltr">isNewUser == true</code>, follow the preceding restore flow. The preceding Swift helpers target SDK 11.0.0 or later with Swift 5.7 or later and iOS 13.0 or later: on SDK 10.5.0 to 10.29.x, replace <code translate="no" dir="ltr">GameCenterAuthProvider.id</code> with <code translate="no" dir="ltr">GameCenterAuthProviderID</code>, <code translate="no" dir="ltr">AuthErrors.domain</code> with <code translate="no" dir="ltr">AuthErrorDomain</code>, and <code translate="no" dir="ltr">AuthErrorCode(rawValue: error.code)</code> with <code translate="no" dir="ltr">AuthErrorCode.Code(rawValue: error.code)</code> (or <code translate="no" dir="ltr">AuthErrorCode(_nsError: error).code</code>). If your app targets iOS earlier than 13.0 or doesn't use Swift concurrency, use the completion-handler overloads.</p> <h3 id="custom-tokens">Fallback without a secondary provider (custom tokens)</h3> <p>If a signed-out player never linked a secondary provider, recover their original UID with a <a href="../admin/create-custom-tokens">Firebase custom token</a>.</p> <aside class="warning"><strong>Warning:</strong><span> Verify ownership on your backend using a trusted signal (recovery code, verified App Store receipt, or customer support). Never match accounts solely on a client-supplied Game Center identifier (such as <code translate="no" dir="ltr">playerID</code>, <code translate="no" dir="ltr">gamePlayerID</code>, or <code translate="no" dir="ltr">teamPlayerID</code>).</span></aside> <p>Once verified, release any temporary UID created on cold sign-in (delete or unlink). Then mint a custom token for the original <code translate="no" dir="ltr">uid</code> via <code translate="no" dir="ltr">getAuth().createCustomToken(oldUid)</code>, sign in with <code translate="no" dir="ltr">Auth.auth().signIn(withCustomToken: customToken)</code>, and call <code translate="no" dir="ltr">migrateGameCenterIfNeeded(allowLinkWithoutGameCenter: true)</code>.</p> <h2 id="rest-api">Direct Identity Platform REST API callers</h2> <p>The following endpoints are hosted at <code translate="no" dir="ltr">https://identitytoolkit.googleapis.com</code> and require <code translate="no" dir="ltr">?key=API_KEY</code> in the query string. Apps calling <a href="https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/signInWithGameCenter" class="external"><code translate="no" dir="ltr">POST /v1/accounts:signInWithGameCenter</code></a> directly can no longer pass <code translate="no" dir="ltr">playerId</code> alongside <code translate="no" dir="ltr">gamePlayerId</code> and <code translate="no" dir="ltr">teamPlayerId</code> to auto-migrate (the endpoint returns HTTP 400 <code translate="no" dir="ltr">OPERATION_NOT_ALLOWED</code> when <code translate="no" dir="ltr">playerId</code> matches an unmigrated legacy account). Instead, for an authenticated user holding a valid <code translate="no" dir="ltr">idToken</code>:</p> <ol> <li>Call <a href="https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/update" class="external"><code translate="no" dir="ltr">POST /v1/accounts:update</code></a> with the user's <code translate="no" dir="ltr">idToken</code> and <code translate="no" dir="ltr">deleteProvider: ["gc.apple.com"]</code> so the subsequent link call doesn't fail with HTTP 400 <code translate="no" dir="ltr">PROVIDER_ALREADY_LINKED</code>.</li> <li>Call <a href="https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/signInWithGameCenter" class="external"><code translate="no" dir="ltr">POST /v1/accounts:signInWithGameCenter</code></a> with the <code translate="no" dir="ltr">x-ios-bundle-identifier</code> header and the user's <code translate="no" dir="ltr">idToken</code>, <code translate="no" dir="ltr">teamPlayerId</code>, <code translate="no" dir="ltr">gamePlayerId</code>, <code translate="no" dir="ltr">publicKeyUrl</code>, base64url-encoded <code translate="no" dir="ltr">signature</code> and <code translate="no" dir="ltr">salt</code>, and <code translate="no" dir="ltr">timestamp</code> in the JSON body (omitting <code translate="no" dir="ltr">playerId</code>). If a signed-out cold sign-in created a temporary UID and linking fails with <code translate="no" dir="ltr">FEDERATED_USER_ID_ALREADY_LINKED</code>, release the temporary UID first by passing the <strong>temporary UID's <code translate="no" dir="ltr">idToken</code></strong> to <a href="https://cloud.google.com/identity-platform/docs/reference/rest/v1/accounts/delete" class="external"><code translate="no" dir="ltr">POST /v1/accounts:delete</code></a> (or, if deletion fails with <code translate="no" dir="ltr">ADMIN_ONLY_OPERATION</code> or <code translate="no" dir="ltr">CREDENTIAL_TOO_OLD_LOGIN_AGAIN</code>, to <code translate="no" dir="ltr">POST /v1/accounts:update</code> with the temporary UID's <code translate="no" dir="ltr">idToken</code> and <code translate="no" dir="ltr">deleteProvider: ["gc.apple.com"]</code>), then retry linking with the original user's <code translate="no" dir="ltr">idToken</code>.</li> </ol> <h2 id="testing">Test before release</h2> <p>Verify all three paths in a staging project with TestFlight and a sandbox Apple ID before App Store release:</p> <ul> <li>
+<strong>Active session</strong>: Upgrade over a signed-in earlier-than-10.5.0 install and verify <code translate="no" dir="ltr">user.uid</code> is unchanged, <code translate="no" dir="ltr">providerData</code> for <code translate="no" dir="ltr">gc.apple.com</code> changed from its pre-upgrade value (strictly longer than <code translate="no" dir="ltr">teamPlayerID</code> or <code translate="no" dir="ltr">gamePlayerID</code> while ending in it), and a second launch makes no unlink or link calls.</li> <li>
+<strong>Cold sign-in after migration</strong>: Sign out, call <code translate="no" dir="ltr">signIn(with: gcCredential)</code>, and confirm the player returns to the same UID with <code translate="no" dir="ltr">isNewUser == false</code>.</li> <li>
+<strong>Signed-out recovery</strong>: Sign out an unmigrated earlier-than-10.5.0 test user with a secondary provider, upgrade, run your restore flow, and confirm <code translate="no" dir="ltr">migrateGameCenterIfNeeded</code> succeeds without <code translate="no" dir="ltr">credentialAlreadyInUse</code>.</li> </ul> <h2 id="app-transfers">App transfers between Apple Developer Teams</h2> <p>Apple scopes <code translate="no" dir="ltr">teamPlayerID</code> to your Apple Developer Team ID. Transferring an app to another Apple Developer Team assigns new <code translate="no" dir="ltr">teamPlayerID</code> values and requires a similar re-linking flow.</p> <div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/auth/ios/game-center-migration" class="_attribution-link">https://firebase.google.com/docs/auth/ios/game-center-migration</a>
+  </p>
+</div>

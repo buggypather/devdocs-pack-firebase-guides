@@ -1,0 +1,146 @@
+<h1>Optimize queries with SQL indexes</h1> <p>Firebase SQL Connect creates PostgreSQL indexes from <code translate="no" dir="ltr">@index</code> and <code translate="no" dir="ltr">@unique</code> directives. Unindexed queries run sequential scans that slow as tables grow. Because indexes add storage and write overhead, create them only for frequent filters, sorts, and searches.</p> <p>PostgreSQL and SQL Connect automatically create two indexes on <code translate="no" dir="ltr">@table</code> types:</p> <ul> <li>
+<strong>Primary keys</strong>: PostgreSQL creates a unique B-tree index for each primary key.</li> <li>
+<strong>Foreign keys</strong>: SQL Connect creates an implicit non-unique B-tree index on each <a href="https://firebase.google.com/docs/reference/sql-connect/gql/directive#ref"><code translate="no" dir="ltr">@ref</code></a> relationship between <code translate="no" dir="ltr">@table</code> types. Only field-level <code translate="no" dir="ltr">@index</code> on that <code translate="no" dir="ltr">@ref</code> replaces it, such as <code translate="no" dir="ltr">movie: Movie! @index(name: "review_movie_idx")</code>. Table-level <code translate="no" dir="ltr">@index</code>, <code translate="no" dir="ltr">@unique</code>, and customized <code translate="no" dir="ltr">@index</code> on scalar foreign key fields keep the implicit index. The scalar form duplicates the index or collides on its name. <code translate="no" dir="ltr">@unique</code> on <code translate="no" dir="ltr">@ref</code> also defines a one-to-one relationship.</li> </ul> <p>See the <a href="https://firebase.google.com/docs/reference/sql-connect/gql/directive#index"><code translate="no" dir="ltr">@index</code></a>, <a href="https://firebase.google.com/docs/reference/sql-connect/gql/directive#unique"><code translate="no" dir="ltr">@unique</code></a>, and <a href="https://firebase.google.com/docs/reference/sql-connect/gql/enum#IndexType"><code translate="no" dir="ltr">IndexType</code></a> references for all arguments.</p> <p>Choose a directive by query pattern:</p> <table> <thead> <tr> <th style="text-align: left">Goal</th> <th style="text-align: left">Directive</th> <th style="text-align: left">Supported fields</th> <th style="text-align: left">Index type</th> <th style="text-align: left">Multiple fields</th> </tr> </thead> <tbody> <tr> <td style="text-align: left">Filter or sort</td> <td style="text-align: left"><code translate="no" dir="ltr">@index</code></td> <td style="text-align: left">Non-<code translate="no" dir="ltr">Vector</code> scalar, enum, field-level <code translate="no" dir="ltr">@ref</code>
+</td> <td style="text-align: left"><code translate="no" dir="ltr">BTREE</code></td> <td style="text-align: left">Yes</td> </tr> <tr> <td style="text-align: left">Enforce uniqueness</td> <td style="text-align: left"><code translate="no" dir="ltr">@unique</code></td> <td style="text-align: left">Scalar, enum, <code translate="no" dir="ltr">@ref</code>
+</td> <td style="text-align: left">Unique <code translate="no" dir="ltr">BTREE</code>
+</td> <td style="text-align: left">Yes</td> </tr> <tr> <td style="text-align: left">Filter arrays</td> <td style="text-align: left"><code translate="no" dir="ltr">@index</code></td> <td style="text-align: left">
+<code translate="no" dir="ltr">[Scalar]</code>, <code translate="no" dir="ltr">[Enum]</code>
+</td> <td style="text-align: left"><code translate="no" dir="ltr">GIN</code></td> <td style="text-align: left">No</td> </tr> <tr> <td style="text-align: left">Vector search</td> <td style="text-align: left"><code translate="no" dir="ltr">@index</code></td> <td style="text-align: left"><code translate="no" dir="ltr">Vector</code></td> <td style="text-align: left">
+<code translate="no" dir="ltr">HNSW</code>, <code translate="no" dir="ltr">IVFFLAT</code>
+</td> <td style="text-align: left">No</td> </tr> <tr> <td style="text-align: left">Full-text search</td> <td style="text-align: left"><code translate="no" dir="ltr">@searchable</code></td> <td style="text-align: left"><code translate="no" dir="ltr">String</code></td> <td style="text-align: left">Automatic <code translate="no" dir="ltr">GIN</code>
+</td> <td style="text-align: left">All <code translate="no" dir="ltr">@searchable</code> fields</td> </tr> </tbody> </table> <h2 id="btree-indexes">Define single-field and composite indexes</h2> <p>Use B-tree indexes for equality, range, and sorting.</p> <h3 id="single-field-indexes">Single-field indexes</h3> <p>Attach <code translate="no" dir="ltr">@index</code> to a non-<code translate="no" dir="ltr">Vector</code> scalar or enum field on a <code translate="no" dir="ltr">@table</code> type:</p> 
+<pre>type Movie @table {
+  id: UUID! @default(expr: "uuidV4()")
+  title: String!
+  genre: String @index
+  releaseYear: Int @index
+}
+</pre> <p>Single-column B-tree indexes scan in either direction, so you rarely need the <code translate="no" dir="ltr">order</code> argument.</p> <p>B-tree indexes accelerate equality, range, and <code translate="no" dir="ltr">orderBy</code> queries, not pattern filters such as <code translate="no" dir="ltr">contains</code> or <code translate="no" dir="ltr">startsWith</code> (parameterized <code translate="no" dir="ltr">LIKE</code>). For pattern search, use <a href="#full-text-search-indexes"><code translate="no" dir="ltr">@searchable</code></a> or a <a href="#custom-sql-indexes">custom <code translate="no" dir="ltr">pg_trgm</code> <code translate="no" dir="ltr">GIN</code> index</a>.</p> <p><code translate="no" dir="ltr">Boolean</code>, <code translate="no" dir="ltr">UUID</code>, and <code translate="no" dir="ltr">Any</code> fields lack range filters. <code translate="no" dir="ltr">Any</code> (<code translate="no" dir="ltr">jsonb</code>) supports <code translate="no" dir="ltr">BTREE</code> only on whole values, not nested JSON keys or <a href="#gin-indexes"><code translate="no" dir="ltr">GIN</code></a>. Avoid standalone B-tree indexes on low-cardinality <code translate="no" dir="ltr">Boolean</code> columns.</p> <aside class="note"><strong>Note:</strong><span> <code translate="no" dir="ltr">@index</code> is supported only on <code translate="no" dir="ltr">@table</code> types. Attaching <code translate="no" dir="ltr">@index</code> to a <code translate="no" dir="ltr">@view</code> field fails schema compilation.</span></aside> <h3 id="composite-indexes">Composite indexes</h3> <p>To index multiple fields, attach <code translate="no" dir="ltr">@index</code> directives with <code translate="no" dir="ltr">fields</code> to a <code translate="no" dir="ltr">@table</code> type:</p> 
+<pre>type Movie @table
+  @index(fields: ["genre", "releaseYear"], order: [ASC, DESC]) {
+  id: UUID! @default(expr: "uuidV4()")
+  title: String!
+  genre: String
+  releaseYear: Int
+}
+
+# movieId is the implicit foreign key field for movie: Movie!
+type Review @table
+  @index(fields: ["movieId", "rating"], order: [ASC, DESC]) {
+  id: UUID! @default(expr: "uuidV4()")
+  movie: Movie!
+  rating: Int
+}
+</pre> <p>The <code translate="no" dir="ltr">Movie</code> index accelerates filtering by <code translate="no" dir="ltr">genre</code> and minimum <code translate="no" dir="ltr">releaseYear</code>, sorted by <code translate="no" dir="ltr">releaseYear</code> descending:</p> 
+<pre>query ListRecentMoviesByGenre($genre: String!, $minYear: Int!)
+  @auth(level: PUBLIC) {
+  movies(
+    where: { genre: { eq: $genre }, releaseYear: { ge: $minYear } }
+    orderBy: [{ releaseYear: DESC }]
+    limit: 20
+  ) {
+    id
+    title
+    releaseYear
+  }
+}
+</pre> <p>Follow these rules for composite indexes:</p> <ul> <li>
+<strong><code translate="no" dir="ltr">BTREE</code> only</strong>: Only <code translate="no" dir="ltr">BTREE</code> indexes accept multiple fields.</li> <li>
+<strong>Sort order</strong>: Fields default to <code translate="no" dir="ltr">ASC</code>. When set, <code translate="no" dir="ltr">order</code> requires one <a href="https://firebase.google.com/docs/reference/sql-connect/gql/enum#IndexFieldOrder"><code translate="no" dir="ltr">IndexFieldOrder</code></a> value for each field.</li> <li>
+<strong>GraphQL field names</strong>: Use GraphQL names such as <code translate="no" dir="ltr">movieId</code>, not <code translate="no" dir="ltr">@ref</code> names or SQL columns such as <code translate="no" dir="ltr">movie_id</code>.</li> <li>
+<strong>Implicit foreign keys</strong>: The <code translate="no" dir="ltr">Review</code> index keeps <code translate="no" dir="ltr">review_movieId_idx</code>, so PostgreSQL maintains both indexes on <code translate="no" dir="ltr">movie_id</code>.</li> <li>
+<strong>Column order</strong>: B-tree indexes scan left to right. Place equality fields before range or <code translate="no" dir="ltr">orderBy</code> fields.</li> </ul> <h2 id="unique-constraints">Enforce uniqueness with <code translate="no" dir="ltr">@unique</code>
+</h2> <p>On <code translate="no" dir="ltr">@table</code> types, <code translate="no" dir="ltr">@unique</code> creates a unique B-tree index (<code translate="no" dir="ltr">CREATE UNIQUE INDEX</code>). It accelerates matching lookups left to right, so skip a separate <code translate="no" dir="ltr">@index</code>.</p> <p>Attach <code translate="no" dir="ltr">@unique</code> in three ways:</p> <ul> <li>
+<strong>Single-field</strong>: Add <code translate="no" dir="ltr">@unique</code> to a scalar or enum field.</li> <li>
+<strong>One-to-one</strong>: Add <code translate="no" dir="ltr">@unique</code> to a <code translate="no" dir="ltr">@ref</code> field for a singular reverse field. This configuration keeps the implicit foreign key index. See <a href="schemas-guide#movie-metadata">Handle one-to-one relationships in a <code translate="no" dir="ltr">MovieMetadata</code> type</a>.</li> <li>
+<strong>Composite</strong>: Add <code translate="no" dir="ltr">@unique</code> with <code translate="no" dir="ltr">fields</code> to a <code translate="no" dir="ltr">@table</code> type. Unlike table-level <code translate="no" dir="ltr">@index</code>, it accepts <code translate="no" dir="ltr">@ref</code> names and expands their foreign key columns.</li> </ul> <p>The following schema shows all three patterns:</p> 
+<pre>type User @table {
+  id: String! @default(expr: "auth.uid")
+  username: String! @unique
+  email: String @unique
+}
+
+type MovieMetadata @table {
+  id: UUID! @default(expr: "uuidV4()")
+  movie: Movie! @unique
+  director: String
+}
+
+# Unlike table-level @index, table-level @unique accepts @ref field names.
+type Review @table @unique(fields: ["movie", "user"]) {
+  id: UUID! @default(expr: "uuidV4()")
+  movie: Movie!
+  user: User!
+  rating: Int
+  reviewText: String
+}
+</pre> <p>Follow these rules for <code translate="no" dir="ltr">@unique</code>:</p> <ul> <li>
+<strong>Views</strong>: On <code translate="no" dir="ltr">@view</code> types, <code translate="no" dir="ltr">@unique</code> creates no SQL index and rejects <a href="#index-naming"><code translate="no" dir="ltr">indexName</code></a>; it only generates a singular one-to-one reverse field. Put <code translate="no" dir="ltr">@unique</code> on the view's <code translate="no" dir="ltr">@ref</code> field, or list that <code translate="no" dir="ltr">@ref</code> or the ordered <code translate="no" dir="ltr">@ref(fields: ...)</code> fields in view-level <code translate="no" dir="ltr">@unique(fields: ...)</code>.</li> <li>
+<strong>Foreign key targets</strong>: Other tables can reference <code translate="no" dir="ltr">@table</code> <code translate="no" dir="ltr">@unique</code> fields with <code translate="no" dir="ltr">@ref(references: ...)</code>; composite targets must match field order.</li> <li>
+<strong>Nulls and arrays</strong>: PostgreSQL allows multiple <code translate="no" dir="ltr">NULL</code> rows because it treats <code translate="no" dir="ltr">NULL</code> values as distinct. Array fields don't support <code translate="no" dir="ltr">@unique</code>.</li> <li>
+<strong>Queries and upserts</strong>: <code translate="no" dir="ltr">@unique</code> doesn't add a key-lookup argument; filter with <code translate="no" dir="ltr">where</code> or <code translate="no" dir="ltr">first</code>. The <code translate="no" dir="ltr">_upsert</code> and <code translate="no" dir="ltr">_upsertMany</code> mutations conflict only on primary keys (<code translate="no" dir="ltr">@table(key: ...)</code>), not <code translate="no" dir="ltr">@unique</code> fields.</li> </ul> <p>Fetch one <code translate="no" dir="ltr">User</code> by unique <code translate="no" dir="ltr">email</code>:</p> 
+<pre># Restricted to privileged callers (for example, the Admin SDK).
+query GetUserByEmail($email: String!) @auth(level: NO_ACCESS) {
+  user(first: { where: { email: { eq: $email } } }) {
+    id
+    username
+  }
+}
+</pre> <h2 id="specialized-indexes">Configure specialized indexes and custom names</h2> <p>Use specialized indexes for arrays, vectors, and full-text search.</p> <h3 id="gin-indexes">Array indexes (<code translate="no" dir="ltr">GIN</code>)</h3> <p>On array fields, <code translate="no" dir="ltr">@index</code> creates a generalized inverted index (<code translate="no" dir="ltr">GIN</code>), the only supported array <code translate="no" dir="ltr">IndexType</code>. It rejects <code translate="no" dir="ltr">order</code> and accelerates <code translate="no" dir="ltr">includes</code> and <code translate="no" dir="ltr">includesAll</code>. The <code translate="no" dir="ltr">excludes</code> and <code translate="no" dir="ltr">excludesAll</code> filters compile to <code translate="no" dir="ltr">NOT (COLUMN &amp;&amp; ...)</code> and skip the <code translate="no" dir="ltr">GIN</code> index:</p> 
+<pre>type Movie @table {
+  # Other Movie fields omitted.
+  tags: [String] @index
+}
+</pre> <p>Query with the <code translate="no" dir="ltr">includesAll</code> filter:</p> 
+<pre>query ListMoviesByTags @auth(level: PUBLIC) {
+  movies(where: { tags: { includesAll: ["sci-fi", "classic"] } }) {
+    id
+    title
+  }
+}
+</pre> <h3 id="vector-indexes">Vector similarity indexes (<code translate="no" dir="ltr">HNSW</code> and <code translate="no" dir="ltr">IVFFLAT</code>)</h3> <p>On <code translate="no" dir="ltr">Vector</code> fields, <code translate="no" dir="ltr">@index</code> creates a <code translate="no" dir="ltr">pgvector</code> hierarchical navigable small world (<code translate="no" dir="ltr">HNSW</code>) index by default. Set <code translate="no" dir="ltr">type</code> to <code translate="no" dir="ltr">HNSW</code> or inverted file index (<code translate="no" dir="ltr">IVFFLAT</code>), and <code translate="no" dir="ltr">vector_method</code> to <code translate="no" dir="ltr">INNER_PRODUCT</code> (default), <code translate="no" dir="ltr">COSINE</code>, or <code translate="no" dir="ltr">L2</code>. Vector indexes reject <code translate="no" dir="ltr">order</code>:</p> 
+<pre>type Movie @table {
+  # Other Movie fields omitted.
+  descriptionEmbedding: Vector @col(size: 768)
+    @index(type: HNSW, vector_method: COSINE)
+}
+</pre> <p>Vector index guidelines:</p> <ul> <li>
+<strong>Match methods</strong>: Match <code translate="no" dir="ltr">vector_method</code> on <code translate="no" dir="ltr">@index</code> to <code translate="no" dir="ltr">method</code> on <code translate="no" dir="ltr">PLURAL_FIELD_similarity</code> (for example, <code translate="no" dir="ltr">movies_descriptionEmbedding_similarity</code>). Both default to <code translate="no" dir="ltr">INNER_PRODUCT</code>; mismatches cause sequential scans.</li> <li>
+<strong>Choose <code translate="no" dir="ltr">HNSW</code> or <code translate="no" dir="ltr">IVFFLAT</code></strong>: <code translate="no" dir="ltr">HNSW</code> gives strong recall on empty tables. <code translate="no" dir="ltr">IVFFLAT</code> builds faster with less memory on loaded rows.</li> </ul> <p>See <a href="solutions-vector-similarity-search">Perform vector similarity search with Vertex AI</a> and <a href="https://firebase.google.com/docs/reference/sql-connect/gql/enum#VectorSimilarityMethod"><code translate="no" dir="ltr">VectorSimilarityMethod</code></a>.</p> <h3 id="full-text-search-indexes">Full-text search indexes (<code translate="no" dir="ltr">@searchable</code>)</h3> <p>For keyword and phrase search on <code translate="no" dir="ltr">String</code> fields, use <code translate="no" dir="ltr">@searchable</code>. SQL Connect creates one stored generated <code translate="no" dir="ltr">tsvector</code> column and one <code translate="no" dir="ltr">GIN</code> index combining all <code translate="no" dir="ltr">@searchable</code> fields on the table.</p> <p>See <a href="solutions-full-text-search">Perform full-text search with SQL Connect</a> and <a href="solutions-full-text-search#compare-search-methods">Choose between full-text search, vector similarity search, and string pattern filters</a>.</p> <h3 id="index-naming">Name indexes and avoid collisions</h3> <p>Default names join the SQL <code translate="no" dir="ltr">TABLE_NAME</code> (default <code translate="no" dir="ltr">snake_case</code>) with exact-case GraphQL field names, expanding <code translate="no" dir="ltr">@ref</code> fields—for example, <code translate="no" dir="ltr">movie_releaseYear_idx</code> and <code translate="no" dir="ltr">review_movieId_userId_uidx</code>:</p> <ul> <li>
+<code translate="no" dir="ltr">@index</code>: <code translate="no" dir="ltr">TABLE_NAME_FIELD1_FIELD2_idx</code> (override with the <code translate="no" dir="ltr">name</code> argument).</li> <li>
+<code translate="no" dir="ltr">@unique</code>: <code translate="no" dir="ltr">TABLE_NAME_FIELD1_FIELD2_uidx</code> (override with the <code translate="no" dir="ltr">indexName</code> argument).</li> </ul> <p>Default names ignore <code translate="no" dir="ltr">@col(name: ...)</code>, <code translate="no" dir="ltr">order</code>, <code translate="no" dir="ltr">type</code>, and <code translate="no" dir="ltr">vector_method</code>. Names over 63 bytes keep their first 40 and last 23 bytes without a hash, so middle-only differences can collide. Longer custom names fail compilation.</p> <p>Explicit <code translate="no" dir="ltr">@index</code>, <code translate="no" dir="ltr">@unique</code>, and implicit foreign key indexes share one schema-wide namespace. Provide distinct custom names when defaults collide, such as two vector methods on one field:</p> 
+<pre>type Movie @table {
+  # Other Movie fields omitted.
+  descriptionEmbedding: Vector @col(size: 768)
+    @index(name: "movie_embed_cosine_idx", type: HNSW, vector_method: COSINE)
+    @index(name: "movie_embed_l2_idx", type: HNSW, vector_method: L2)
+}
+</pre> <h3 id="custom-sql-indexes">Unsupported features and custom SQL indexes</h3> <p>The <code translate="no" dir="ltr">@index</code> and <code translate="no" dir="ltr">@unique</code> directives don't support partial <code translate="no" dir="ltr">WHERE</code>, expression (such as <code translate="no" dir="ltr">LOWER(email)</code>), <code translate="no" dir="ltr">INCLUDE</code> covering, or <code translate="no" dir="ltr">NULLS NOT DISTINCT</code> indexes. They also omit <code translate="no" dir="ltr">BRIN</code>, <code translate="no" dir="ltr">HASH</code>, <code translate="no" dir="ltr">jsonb</code> or <code translate="no" dir="ltr">pg_trgm</code> <code translate="no" dir="ltr">GIN</code>, and <code translate="no" dir="ltr">HNSW</code> or <code translate="no" dir="ltr">IVFFLAT</code> <code translate="no" dir="ltr">WITH (...)</code> options.</p> <p><code translate="no" dir="ltr">COMPATIBLE</code> migrations preserve custom non-unique SQL indexes created directly in PostgreSQL with distinct names. <code translate="no" dir="ltr">STRICT</code> migrations drop them. Both modes drop custom unique SQL indexes.</p> <h2 id="migrate-indexes">Migrate and deploy indexes</h2> <p>After editing <code translate="no" dir="ltr">@index</code> or <code translate="no" dir="ltr">@unique</code>, preview SQL, migrate, and then deploy:</p> 
+<pre>firebase dataconnect:sql:diff
+firebase dataconnect:sql:migrate
+firebase deploy --only dataconnect</pre> <p>See <a href="manage-schemas-and-connectors#migrate-schemas-manually">Migrate database schemas</a>.</p> <h3 id="validation-modes">Schema validation modes for index changes</h3> <p>Generated statements depend on the <a href="configuration-reference#dataconnect.yaml-configuration"><code translate="no" dir="ltr">schema.datasource.postgresql.schemaValidation</code></a> setting in the <code translate="no" dir="ltr">dataconnect.yaml</code> file (unset by default in new projects). When it's unset, interactive migrations prompt for <code translate="no" dir="ltr">COMPATIBLE</code> changes as required and <code translate="no" dir="ltr">STRICT</code> drops as optional. The <code translate="no" dir="ltr">--non-interactive</code> and <code translate="no" dir="ltr">--force</code> flags skip optional <code translate="no" dir="ltr">STRICT</code> drops and process only <code translate="no" dir="ltr">COMPATIBLE</code> changes. Destructive changes require confirmation, or the <code translate="no" dir="ltr">--force</code> flag in non-interactive mode:</p> <table> <thead> <tr> <th style="text-align: left">Schema change</th> <th style="text-align: left">
+<code translate="no" dir="ltr">COMPATIBLE</code> mode</th> <th style="text-align: left">
+<code translate="no" dir="ltr">STRICT</code> mode</th> <th style="text-align: left">Migration behavior</th> </tr> </thead> <tbody> <tr> <td style="text-align: left">Add <code translate="no" dir="ltr">@index</code>
+</td> <td style="text-align: left"><code translate="no" dir="ltr">CREATE INDEX</code></td> <td style="text-align: left"><code translate="no" dir="ltr">CREATE INDEX</code></td> <td style="text-align: left">Non-destructive; blocks writes</td> </tr> <tr> <td style="text-align: left">Add <code translate="no" dir="ltr">@unique</code>
+</td> <td style="text-align: left"><code translate="no" dir="ltr">CREATE UNIQUE INDEX</code></td> <td style="text-align: left"><code translate="no" dir="ltr">CREATE UNIQUE INDEX</code></td> <td style="text-align: left">Non-destructive; blocks writes; fails on duplicates</td> </tr> <tr> <td style="text-align: left">Remove <code translate="no" dir="ltr">@index</code>
+</td> <td style="text-align: left">None; left in place</td> <td style="text-align: left"><code translate="no" dir="ltr">DROP INDEX</code></td> <td style="text-align: left">Destructive; locks table in <code translate="no" dir="ltr">STRICT</code>
+</td> </tr> <tr> <td style="text-align: left">Remove <code translate="no" dir="ltr">@unique</code>
+</td> <td style="text-align: left"><code translate="no" dir="ltr">DROP INDEX</code></td> <td style="text-align: left"><code translate="no" dir="ltr">DROP INDEX</code></td> <td style="text-align: left">Destructive; locks table in both modes</td> </tr> <tr> <td style="text-align: left">Modify index (same name)</td> <td style="text-align: left">
+<code translate="no" dir="ltr">DROP INDEX</code>, then <code translate="no" dir="ltr">CREATE [UNIQUE] INDEX</code>
+</td> <td style="text-align: left">
+<code translate="no" dir="ltr">DROP INDEX</code>, then <code translate="no" dir="ltr">CREATE [UNIQUE] INDEX</code>
+</td> <td style="text-align: left">Locks table; sequential outside a transaction (unindexed during rebuild or if <code translate="no" dir="ltr">CREATE</code> fails); not destructive alone</td> </tr> </tbody> </table> <p>Unnamed indexes keep their names when you edit options such as <code translate="no" dir="ltr">order</code>, <code translate="no" dir="ltr">type</code>, or <code translate="no" dir="ltr">vector_method</code>, and rename when you edit indexed fields. Named indexes rename when you change <code translate="no" dir="ltr">name</code> or <code translate="no" dir="ltr">indexName</code>. In <code translate="no" dir="ltr">COMPATIBLE</code> mode, <code translate="no" dir="ltr">@index</code> renames add the new index and keep the earlier index. <code translate="no" dir="ltr">@unique</code> renames, and all renames in <code translate="no" dir="ltr">STRICT</code> mode, emit destructive <code translate="no" dir="ltr">DROP INDEX</code> and then <code translate="no" dir="ltr">CREATE [UNIQUE] INDEX</code>.</p> <h3 id="production-caveats">Production migration caveats</h3> <p>Plan for these production behaviors:</p> <ul> <li>
+<strong>Table locking</strong>: The <code translate="no" dir="ltr">firebase dataconnect:sql:migrate</code> command omits <code translate="no" dir="ltr">CONCURRENTLY</code>. <code translate="no" dir="ltr">DROP INDEX</code> briefly blocks reads and writes. <code translate="no" dir="ltr">CREATE [UNIQUE] INDEX</code> blocks writes for the full build. Run changes during low-traffic windows.</li> <li>
+<strong>Concurrent creation and removal</strong>: To avoid blocking busy tables, run <code translate="no" dir="ltr">DROP INDEX CONCURRENTLY</code> or create the index in PostgreSQL first with <code translate="no" dir="ltr">CREATE [UNIQUE] INDEX CONCURRENTLY</code> matching the <code translate="no" dir="ltr">firebase dataconnect:sql:diff</code> command output. Before rerunning the <code translate="no" dir="ltr">firebase dataconnect:sql:diff</code> command, check validity with <code translate="no" dir="ltr">\d TABLE_NAME</code> in <code translate="no" dir="ltr">psql</code>. You can also confirm that <code translate="no" dir="ltr">SELECT indexrelid::regclass FROM pg_index WHERE NOT indisvalid;</code> returns no rows. Failed builds leave an invalid index that SQL Connect treats as present; drop and recreate it, or run <code translate="no" dir="ltr">REINDEX INDEX CONCURRENTLY</code>.</li> <li>
+<strong>Non-interactive migrations</strong>: Same-name updates aren't flagged as destructive alone. The <code translate="no" dir="ltr">firebase dataconnect:sql:migrate --non-interactive</code> command applies them without the <code translate="no" dir="ltr">--force</code> flag unless another required change is destructive. Inspect the <code translate="no" dir="ltr">firebase dataconnect:sql:diff</code> command output first. See <a href="manage-schemas-and-connectors#apply-changes">Apply changes</a>.</li> <li>
+<strong>Duplicate rows</strong>: Deduplicate existing rows before migrating a new <code translate="no" dir="ltr">@unique</code> directive, or index creation fails.</li> <li>
+<strong>Index usage</strong>: Check Cloud SQL query insights in the Google Cloud console, or the index advisor on Enterprise Plus instances. In <code translate="no" dir="ltr">psql</code>, run <code translate="no" dir="ltr">EXPLAIN (ANALYZE, BUFFERS)</code> or query <code translate="no" dir="ltr">pg_stat_user_indexes</code>.</li> </ul> <h2 id="next-steps">Next steps</h2> <ul> <li><a href="schemas-guide">Design SQL Connect schemas</a></li> <li><a href="manage-schemas-and-connectors">Deploy and manage SQL Connect schemas and connectors</a></li> <li>
+<a href="https://firebase.google.com/docs/reference/sql-connect/gql/directive">Directives</a> and <a href="https://firebase.google.com/docs/reference/sql-connect/gql/enum">Enum Types</a>
+</li> <li>
+<a href="solutions-vector-similarity-search">Perform vector similarity search with Vertex AI</a> and <a href="solutions-full-text-search">Perform full-text search with SQL Connect</a>
+</li> </ul> <div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/sql-connect/indexing" class="_attribution-link">https://firebase.google.com/docs/sql-connect/indexing</a>
+  </p>
+</div>

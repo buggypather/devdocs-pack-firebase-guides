@@ -1,0 +1,77 @@
+<h1>Perform full-text search with SQL Connect</h1> <p>Firebase SQL Connect supports full-text search, powered by PostgreSQL. Full-text search lets you quickly and efficiently locate information within large datasets by searching for keywords and phrases across multiple columns at once.</p> <p>You can add full-text search to your service. First add the <code translate="no" dir="ltr">@searchable</code> directive to the <code translate="no" dir="ltr">String</code> in your schema that you want to search over. For example:</p> 
+<pre>type Movie
+  @table {
+
+  # The fields you want to search over
+  title: String! @searchable
+  genre: String @searchable
+  description: String @searchable
+  tags: [String]
+
+  # Some other fields that we won't search over
+  rating: Float
+  imageUrl: String!
+  releaseYear: Int
+}
+</pre> <p>Once you add this directive, you can then perform full-text search by adding the <code translate="no" dir="ltr">&lt;pluralType&gt;_search</code> field to a query. In this case, it'll be <code translate="no" dir="ltr">movies_search</code>:</p> 
+<pre>query SearchMovies($query: String) @auth(level: PUBLIC) {
+  movies_search(query: $query) {
+    id
+    title
+    imageUrl
+    releaseYear
+    genre
+    rating
+    tags
+    description
+  }
+}
+</pre> <h2 id="fine-tuning">Fine-tuning full-text search results</h2> <p>You can fine-tune full-text search results by adding arguments to the <code translate="no" dir="ltr">@searchable</code> directive and <code translate="no" dir="ltr">_search</code> field;</p> <h3 id="shared_arguments">Shared arguments</h3> <p>You can control search results with many of the same arguments used for basic list fields <code translate="no" dir="ltr">&lt;pluralType&gt;</code>:</p> <ul> <li>
+<code translate="no" dir="ltr">order</code> lets you change the order of results. If omitted, results will be ordered by descending relevance.</li> <li>
+<code translate="no" dir="ltr">where</code> lets you add extra filters to search (e.g. search for only movies of a specific genre).</li> <li>
+<code translate="no" dir="ltr">limit</code> makes the query only return the top X results.</li> <li>
+<code translate="no" dir="ltr">offset</code> makes the query skip the first X results.</li> <li>
+<code translate="no" dir="ltr">distinct</code> adds the DISTINCT operator to the generated SQL.</li> </ul> <h3 id="language_choice">Language choice</h3> <p>By default, full-text search parses documents in English. You can change this with the language argument on the <code translate="no" dir="ltr">@searchable</code> directive:</p> 
+<pre>type Movie
+  @table {
+  title: String! @searchable(language: "french")
+  ...
+}
+</pre> <p>Specifying the right language will let PostgreSQL perform accurate lexical stemming and help make sure that your search does not miss relevant results. If you are searching over multiple columns, they must all be set to the same language.</p> <table> <thead> <tr> <th colspan="3">Languages</th> </tr> </thead> <tbody> <tr> <td> <ul> <li>simple</li> <li>arabic</li> <li>armenian</li> <li>basque</li> <li>catalan</li> <li>danish</li> <li>dutch</li> <li>english</li> <li>estonian</li> <li>finnish</li> </ul> </td> <td> <ul> <li>french</li> <li>german</li> <li>greek</li> <li>hindi</li> <li>hungarian</li> <li>indonesian</li> <li>irish</li> <li>italian</li> <li>lithuanian</li> <li>nepali</li> </ul> </td> <td> <ul> <li>norwegian</li> <li>portuguese</li> <li>romanian</li> <li>russian</li> <li>serbian</li> <li>spanish</li> <li>swedish</li> <li>tamil</li> <li>turkish</li> <li>yiddish</li> </ul> </td> </tr> </tbody> </table> <p>We support all the languages supported by PostgreSQL full-text search. Using <code translate="no" dir="ltr">psql</code>, you can get the full list with the following query.</p> 
+<pre>SELECT cfgname FROM pg_ts_config;
+</pre> <h3 id="query_format">Query format</h3> <p>By default, full-text search uses web semantics for queries (similar to Google search). You can change this behavior with the <code translate="no" dir="ltr">queryFormat</code> argument on the <code translate="no" dir="ltr">&lt;pluralType&gt;_search</code> field.</p> 
+<pre>query SearchMovies($query: String) @auth(level: PUBLIC) {
+  movies_search(query: $query, queryFormat: PHRASE) {
+    ...
+  }
+}
+</pre> <p>There are four options for query format:</p> <ul> <li>
+<strong>QUERY</strong> gives familiar semantics to web search engines (e.g. quoted strings, AND and OR). It is the default.</li> <li>
+<strong>PLAIN</strong> matches all of the words, but not necessarily together ("brown dog" will match " the brown and white dog" or "the white and brown dog").</li> <li>
+<strong>PHRASE</strong> matches an exact phrase ( "brown dog" will match "the white and brown dog", but won't match "brown and white dog").</li> <li>
+<strong>ADVANCED</strong> lets you create complex queries using <a href="https://www.cockroachlabs.com/docs/stable/tsquery">the full set of tsquery operators</a>.</li> </ul> <h3 id="relevance_threshold">Relevance threshold</h3> <p>Setting a relevance threshold means that your search will only return results above a certain relevance value. In many cases, you won't need to set this - any result that has a relevance greater than 0 will be a relevant result.</p> <p>However, if you find that your search is returning results that don't feel relevant, relevance threshold can filter them out for you.</p> <p>To figure out an appropriate value for relevance threshold, you should perform a few test searches and look at the <code translate="no" dir="ltr">_metadata.relevance</code>:</p> 
+<pre>query SearchMovies($query: String) @auth(level: PUBLIC) {
+  movies_search(query: $query) {
+    id
+    title
+    _metadata {
+      relevance
+    }
+    ...
+  }
+}
+</pre> <p>Choose a threshold that omits results that you feel are irrelevant. To do so:</p> 
+<pre>query SearchMovies($query: String) @auth(level: PUBLIC) {
+  movies_search(query: $query, relevanceThreshold: 0.05) {
+    id
+    title
+    ...
+  }
+}
+</pre>
+<aside class="note"><strong>Note:</strong><span> When you change other search configuration (particularly <code translate="no" dir="ltr">rankFunction</code> or <code translate="no" dir="ltr">normalization</code>), you will likely need to retune this threshold.</span></aside> <h2 id="compare-search-methods">Choose between full-text search, vector similarity search, and string pattern filters</h2> <p>SQL Connect offers a few different ways to search over your database.</p> <p>Use this table to help you choose the right one for your use case.</p> <table> <thead> <tr> <th>Full-text search</th> <th>Vector similarity search</th> <th>String pattern filters</th> </tr> </thead> <tbody> <tr> <td>Good for implementing general search functionality</td> <td>Good for finding semantically similar rows (for example, recommendations or 'More like this')</td> <td>Good for exact text matches or regular expression searches</td> </tr> <tr> <td>Performs lexical stemming, which helps match different forms or tenses of the same word</td> <td>Requires Vertex AI </td> <td>Uses the least memory and disk space, since it does not require any indexes or generated columns</td> </tr> <tr> <td>Can be performed over multiple columns in a table</td> <td>Only works for a single column at a time</td> <td>Can be performed over multiple columns in a table by using OR filters</td> </tr> <tr> <td>Performant over larger documents</td> <td>Performant over large documents</td> <td>Less performant when searching larger documents</td> </tr> <tr> <td>Adds memory and storage overhead to store a generated column and an index for each search</td> <td></td> <td></td> </tr> </tbody> </table> <div class="_attribution">
+  <p class="_attribution-p">
+    &copy; Google LLC<br>Text licensed under the Creative Commons Attribution 4.0 License; code samples under the Apache License 2.0.<br>
+    <a href="https://firebase.google.com/docs/sql-connect/solutions-full-text-search" class="_attribution-link">https://firebase.google.com/docs/sql-connect/solutions-full-text-search</a>
+  </p>
+</div>

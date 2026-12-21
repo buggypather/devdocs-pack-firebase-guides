@@ -39,8 +39,8 @@ ID: `{issue.id}`
 <pre data-language="javascript">const response = await postMessageToDiscord("Crashlytics Bot", message);
 if (response.ok) {
   logger.info(
-      `Posted fatal Crashlytics alert ${id} for ${appId} to Discord`,
-      event.data.payload,
+    `Posted fatal Crashlytics alert ${id} for ${appId} to Discord`,
+    event.data.payload,
   );
 } else {
   throw new Error(`Discord returned status code ${response.status}`);
@@ -56,7 +56,7 @@ else:
 </pre></section> </div> <p>To learn about all the Crashlytics alert events that you can capture, go to the reference documentation for <a href="https://firebase.google.com/docs/reference/functions/2nd-gen/node/firebase-functions.alerts.crashlytics">Crashlytics alerts</a>.</p> <h3 id="handle-performance-alerts">Handle a Performance Monitoring alert event</h3> <p>This example exports a function that listens for performance threshold alert events:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">exports.postperformancealerttodiscord = onThresholdAlertPublished(
-    async (event) =&gt; {
+  async (event) =&gt; {
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python">@performance_fn.on_threshold_alert_published(secrets=["DISCORD_WEBHOOK_URL"])
@@ -64,22 +64,22 @@ def post_performance_alert_to_discord(event: performance_fn.PerformanceThreshold
     """Publishes a message to Discord whenever a performance threshold alert is fired."""
 </pre></section> </div> <p>The function then parses the returned event object, parsing useful information from the event payload and constructing a message to post to the Discord channel:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
-<pre data-language="javascript">      // construct a helpful message to send to Discord
-      const appId = event.appId;
-      const {
-        eventName,
-        metricType,
-        eventType,
-        numSamples,
-        thresholdValue,
-        thresholdUnit,
-        conditionPercentile,
-        appVersion,
-        violationValue,
-        violationUnit,
-        investigateUri,
-      } = event.data.payload;
-      const message = `
+<pre data-language="javascript">    // construct a helpful message to send to Discord
+    const appId = event.appId;
+    const {
+      eventName,
+      metricType,
+      eventType,
+      numSamples,
+      thresholdValue,
+      thresholdUnit,
+      conditionPercentile,
+      appVersion,
+      violationValue,
+      violationUnit,
+      investigateUri,
+    } = event.data.payload;
+    const message = `
     ⚠️ Performance Alert for ${metricType} of ${eventType}: **${eventName}** ⚠️
     
     App id: ${appId}
@@ -113,11 +113,13 @@ Number of samples checked: {perf.num_samples}
 </pre></section> </div> <p>Finally, the function sends the constructed message to Discord through an HTTP request:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">const response = await postMessageToDiscord(
-    "Firebase Performance Bot", message);
+  "Firebase Performance Bot",
+  message,
+);
 if (response.ok) {
   logger.info(
-      `Posted Firebase Performance alert ${eventName} to Discord`,
-      event.data.payload,
+    `Posted Firebase Performance alert ${eventName} to Discord`,
+    event.data.payload,
   );
 } else {
   throw new Error(`Discord returned status code ${response.status}`);
@@ -170,7 +172,7 @@ UDID **{app_dist.tester_device_identifier}** for {app_dist.tester_device_model_n
 <pre data-language="javascript">const response = await postMessageToDiscord("AppDistribution Bot", message);
 if (response.ok) {
   logger.info(
-      `Posted iOS device registration alert for ${testerEmail} to Discord`,
+    `Posted iOS device registration alert for ${testerEmail} to Discord`,
   );
 } else {
   throw new Error(`Discord returned status code ${response.status}`);

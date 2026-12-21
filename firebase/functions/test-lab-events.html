@@ -13,28 +13,29 @@ import requests
 </pre></section> </div> <h2 id="trigger-function">Trigger a function on TestMatrix completion</h2> <p>To trigger a Firebase Test Lab function, define a handler for the test matrix completion event. In this example, the function triggers on test completion, retrieves the test matrix data from the CloudEvent object, and sends the corresponding test results to a Slack channel:</p> <div> <section><p class="_code-tab"><strong>Node.js</strong></p>
 
 <pre data-language="javascript">exports.posttestresultstoslack = onTestMatrixCompleted(
-    {secrets: ["SLACK_WEBHOOK_URL"]},
-    async (event) =&gt; {
+  {secrets: ["SLACK_WEBHOOK_URL"]},
+  async (event) =&gt; {
     // Obtain Test Matrix properties from the CloudEvent
-      const {testMatrixId, state, outcomeSummary} = event.data;
+    const {testMatrixId, state, outcomeSummary} = event.data;
 
-      // Create the title of the message
-      const title = `${getSlackmoji(state)} ${getSlackmoji(
-          outcomeSummary,
-      )} ${testMatrixId}`;
+    // Create the title of the message
+    const title = `${getSlackmoji(state)} ${getSlackmoji(
+      outcomeSummary,
+    )} ${testMatrixId}`;
 
-      // Create the details of the message
-      const details = `Status: *${state}* ${getSlackmoji(
-          state,
-      )}\nOutcome: *${outcomeSummary}* ${getSlackmoji(outcomeSummary)}
+    // Create the details of the message
+    const details = `Status: *${state}* ${getSlackmoji(
+      state,
+    )}\nOutcome: *${outcomeSummary}* ${getSlackmoji(outcomeSummary)}
     `;
 
-      // Post the message to slack
-      const slackResponse = await postToSlack(title, details);
+    // Post the message to slack
+    const slackResponse = await postToSlack(title, details);
 
-      // Log the response
-      logger.log(slackResponse);
-    });
+    // Log the response
+    logger.log(slackResponse);
+  },
+);
 </pre></section> <section><p class="_code-tab"><strong>Python</strong></p>
 
 <pre data-language="python">@test_lab_fn.on_test_matrix_completed(secrets=["SLACK_WEBHOOK_URL"])
